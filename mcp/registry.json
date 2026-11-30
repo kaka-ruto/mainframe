@@ -3,10 +3,18 @@
     "browse": {
       "type": "stdio",
       "enabled": true,
-      "description": "Browser automation via Chrome relay",
+      "description": "Browser automation via the real Chrome relay",
       "secrets": [],
       "install": "mcp/servers/browse/install.sh",
       "config": "mcp/servers/browse/config.json"
+    },
+    "bitwarden": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Bitwarden vault (needs BW_SESSION in the agent environment)",
+      "secrets": [],
+      "install": "",
+      "config": "mcp/servers/bitwarden/config.json"
     },
     "web-fetch": {
       "type": "stdio",
@@ -24,10 +32,34 @@
       "install": "mcp/servers/web-search/install.sh",
       "config": "mcp/servers/web-search/config.json"
     },
+    "cve-now": {
+      "type": "http",
+      "enabled": true,
+      "description": "CVE and vulnerability catalog (remote, no auth)",
+      "secrets": [],
+      "install": "",
+      "config": "mcp/servers/cve-now/config.json"
+    },
+    "cloudflare": {
+      "type": "http",
+      "enabled": true,
+      "description": "Cloudflare account MCP (remote, OAuth - sign in with /mcps)",
+      "secrets": [],
+      "install": "",
+      "config": "mcp/servers/cloudflare/config.json"
+    },
+    "cloudflare-docs": {
+      "type": "http",
+      "enabled": true,
+      "description": "Cloudflare documentation search (remote, no auth)",
+      "secrets": [],
+      "install": "",
+      "config": "mcp/servers/cloudflare-docs/config.json"
+    },
     "infisical": {
       "type": "stdio",
       "enabled": true,
-      "description": "Infisical secrets management (self-hosted)",
+      "description": "Infisical secrets management (self-hosted; auto-provisioned by mf secrets setup-infisical)",
       "secrets": [
         "infisical-host",
         "infisical-client-id",
