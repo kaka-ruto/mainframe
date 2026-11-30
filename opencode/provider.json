@@ -1,0 +1,89 @@
+{
+  "provider": {
+    "reflection-1": {
+      "name": "Reflection 1",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.reflection.ai/openai/v1",
+        "apiKey": "[REDACTED]"
+      },
+      "models": {
+        "Beam-1.0-501B-A23B": {
+          "name": "Beam 1.0 501B A23B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        }
+      }
+    },
+    "reflection-2": {
+      "name": "Reflection 2",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.reflection.ai/openai/v1",
+        "apiKey": "[REDACTED]"
+      },
+      "models": {
+        "Beam-1.0-501B-A23B": {
+          "name": "Beam 1.0 501B A23B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        }
+      }
+    },
+    "reflection-3": {
+      "name": "Reflection 3",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.reflection.ai/openai/v1",
+        "apiKey": "[REDACTED]"
+      },
+      "models": {
+        "Beam-1.0-501B-A23B": {
+          "name": "Beam 1.0 501B A23B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        }
+      }
+    },
+    "reflection-4": {
+      "name": "Reflection 4",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.reflection.ai/openai/v1",
+        "apiKey": "[REDACTED]"
+      },
+      "models": {
+        "Beam-1.0-501B-A23B": {
+          "name": "Beam 1.0 501B A23B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        }
+      }
+    },
+    "reflection-5": {
+      "name": "Reflection 5",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.reflection.ai/openai/v1",
+        "apiKey": "[REDACTED]"
+      },
+      "models": {
+        "Beam-1.0-501B-A23B": {
+          "name": "Beam 1.0 501B A23B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        }
+      }
+    }
+  }
+}
