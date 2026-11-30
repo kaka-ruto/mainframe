@@ -1,6 +1,32 @@
 {
   "mcp": {
     "servers": {
+      "browse": {
+        "type": "stdio",
+        "command": "/Users/kaka/.local/bin/browse",
+        "args": [
+          "mcp"
+        ],
+        "env": {}
+      },
+      "bitwarden": {
+        "type": "stdio",
+        "command": "/Users/kaka/.local/bin/mcp-wrappers/bitwarden-mcp",
+        "args": [],
+        "env": {}
+      },
+      "web-fetch": {
+        "type": "stdio",
+        "command": "/Users/kaka/.local/bin/web-fetch",
+        "args": [],
+        "env": {}
+      },
+      "web-search": {
+        "type": "stdio",
+        "command": "/Users/kaka/.local/bin/web-search",
+        "args": [],
+        "env": {}
+      },
       "cve-now": {
         "type": "http",
         "url": "https://mcp.cve.now/mcp"
@@ -13,28 +39,19 @@
         "type": "http",
         "url": "https://docs.mcp.cloudflare.com/mcp"
       },
-      "browse": {
+      "infisical": {
         "type": "stdio",
         "command": "npx",
-        "args": ["-y", "@playwright/mcp@latest", "--browser", "chrome"]
-      },
-      "bitwarden": {
-        "type": "stdio",
-        "command": "mcp-server-bitwarden",
-        "args": [],
-        "env": {}
-      },
-      "web-fetch": {
-        "type": "stdio",
-        "command": "web-fetch",
-        "args": [],
-        "env": {}
-      },
-      "web-search": {
-        "type": "stdio",
-        "command": "web-search",
-        "args": [],
-        "env": {}
+        "args": [
+          "-y",
+          "@infisical/mcp"
+        ],
+        "env": {
+          "INFISICAL_HOST_URL": "http://localhost:8080",
+          "INFISICAL_TOKEN": "",
+          "INFISICAL_AUTH_METHOD": "access-token",
+          "INFISICAL_PROJECT_ID": ""
+        }
       }
     }
   }
