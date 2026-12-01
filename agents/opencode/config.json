@@ -2,11 +2,11 @@
   "name": "opencode",
   "type": "cli",
   "install": {
-    "macos": "curl -fsSL https://raw.githubusercontent.com/opencode-ai/opencode/refs/heads/main/install | bash",
-    "linux": "curl -fsSL https://raw.githubusercontent.com/opencode-ai/opencode/refs/heads/main/install | bash"
+    "macos": "curl -fsSL https://opencode.ai/v2/install | bash",
+    "linux": "curl -fsSL https://opencode.ai/v2/install | bash"
   },
   "config_sync": {
-    "mcp": "~/.config/opencode/mcp.json",
+    "mcp": "~/.config/opencode/opencode.json",
     "settings": "~/.config/opencode/opencode.json",
     "agents_md": "~/.config/opencode/AGENTS.md",
     "chats": "agents/opencode/chats/",

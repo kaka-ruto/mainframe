@@ -9,7 +9,7 @@
     "opencode": {
       "config": "agents/opencode/config.json",
       "enabled": true,
-      "description": "OpenCode CLI AI coding assistant"
+      "description": "OpenCode V2 CLI AI coding assistant"
     },
     "claude": {
       "config": "agents/claude/config.json",
