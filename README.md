@@ -55,7 +55,7 @@ bin/mcp-sync-opencode       # apply mcp/config.json + opencode/mcp-infisical.jso
 ```
 
 OpenCode resolves `{file:...}` at load time and reloads config live, so no
-restart is needed. See `docs/superpowers/specs/2026-12-04-secret-backed-configs-design.md`.
+restart is needed.
 
 To enable the pre-commit secret guard on each machine:
 
