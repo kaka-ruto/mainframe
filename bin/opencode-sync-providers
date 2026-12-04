@@ -23,7 +23,7 @@ TARGET = Path(
 
 # Fields the source owns for a provider; everything else on an existing provider
 # is a local OpenCode setting and survives the merge.
-OWNED = {"name", "npm", "options", "env", "models", "canonical",
+OWNED = {"name", "package", "settings", "env", "models", "canonical",
          "compatibility", "headers", "body", "disabled"}
 
 
@@ -34,7 +34,7 @@ def main():
         return 2
 
     source = json.loads(SOURCE.read_text())
-    src_providers = source.get("provider", {})
+    src_providers = source.get("providers", {})
 
     existing = {}
     if TARGET.exists():
@@ -44,7 +44,7 @@ def main():
             print(f"opencode-sync-providers: {TARGET} is not valid JSON: {exc}", file=sys.stderr)
             return 1
 
-    current = existing.get("provider", {})
+    current = existing.get("providers", {})
     merged = {}
     for name, spec in src_providers.items():
         local = {k: v for k, v in current.get(name, {}).items() if k not in OWNED}
@@ -54,7 +54,8 @@ def main():
             merged[name] = spec
 
     updated = dict(existing)
-    updated["provider"] = merged
+    updated.pop("provider", None)
+    updated["providers"] = merged
     rendered = json.dumps(updated, indent=2) + "\n"
 
     if check_only:

@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "servers": {
+      "infisical": {
+        "type": "local",
+        "command": ["npx", "-y", "@infisical/mcp"],
+        "environment": {
+          "INFISICAL_HOST_URL": "http://localhost:8080",
+          "INFISICAL_TOKEN": "{file:~/.config/secrets/INFISICAL_AGENT_TOKEN}",
+          "INFISICAL_AUTH_METHOD": "access-token",
+          "INFISICAL_PROJECT_ID": "0f8d2d29-fe52-4a2d-8018-f706af6f132a"
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,9 @@ mainframe/
 ├── git/                   # Git config (gitconfig, gitignore)
 ├── editor/                # Editor config (nvim/astronvim)
 ├── terminal/              # Terminal config (tmux, kitty, alacritty)
+├── opencode/              # OpenCode provider/MCP blocks (file refs, no secrets)
+├── secret-refs/           # Machine secret names only (never values)
+├── docs/                  # Design specs
 ├── ssh/                   # SSH config (no keys)
 ├── bin/                   # Custom scripts
 ├── os/                    # OS-specific settings
@@ -38,6 +41,21 @@ mf init https://github.com/kaka-ruto/mainframe.git
 # Apply to machine
 mf apply
 ```
+
+## Secrets and OpenCode
+
+Human-visible secrets (web logins) live in Bitwarden. Machine-read secrets live
+in Infisical, with `mf secrets` as the local-first store. No secret value is
+committed: `secret-refs/machine.conf` lists names only.
+
+```sh
+bin/secrets-materialize     # write Infisical secrets to ~/.config/secrets (0600)
+bin/opencode-sync-providers # apply opencode/provider.json with {file:...} refs
+bin/mcp-sync-opencode       # apply mcp/config.json + opencode/mcp-infisical.json
+```
+
+OpenCode resolves `{file:...}` at load time and reloads config live, so no
+restart is needed. See `docs/superpowers/specs/2026-12-04-secret-backed-configs-design.md`.
 
 ## Publishing box specs to boax
 
