@@ -57,6 +57,16 @@ bin/mcp-sync-opencode       # apply mcp/config.json + opencode/mcp-infisical.jso
 OpenCode resolves `{file:...}` at load time and reloads config live, so no
 restart is needed. See `docs/superpowers/specs/2026-12-04-secret-backed-configs-design.md`.
 
+To enable the pre-commit secret guard on each machine:
+
+```sh
+git config core.hooksPath hooks
+```
+
+It rejects staged JWTs, Infisical tokens, provider keys and private-key headers.
+No secret value is committed; if one ever is, rotate it — removing it from
+history does not revoke it.
+
 ## Publishing box specs to boax
 
 This repo is the single source of truth for what an agent box contains.
