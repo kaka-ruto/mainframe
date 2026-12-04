@@ -1,0 +1,8 @@
+{
+  "name": "bitwarden",
+  "type": "stdio",
+  "command": "/Users/kaka/.local/bin/mcp-wrappers/bitwarden-mcp",
+  "args": [],
+  "env": {},
+  "secrets": {}
+}

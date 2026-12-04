@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Apply the mainframe MCP server list to OpenCode V2 global config.
+
+`mf mcp apply` writes ZCode/Claude/Codex configs but has no OpenCode branch,
+and its "stdio" shape is not the V2 OpenCode shape ("local" + a command
+array). This script is the OpenCode half: it reads mcp/config.json, converts
+each server to V2, and merges it into ~/.config/opencode/opencode.json.
+
+Everything else in the file is preserved. Per-server keys that are not part
+of the connection definition (cwd, pool, environment, timeout, disabled,
+protocol, headers, oauth) are kept as-is, so an OpenCode-specific tweak to a
+server is not lost on the next sync. Servers that are not in mcp/config.json
+are also left alone.
+
+Use: bin/mcp-sync-opencode [--check]
+  --check  print the diff instead of writing (exit 1 if it would change)
+"""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SOURCE = REPO / "mcp" / "config.json"
+TARGET = Path(
+    os.environ.get(
+        "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
+    )
+)
+
+# Fields the source owns; every other key on an existing server is a local
+# OpenCode setting and survives the merge.
+OWNED = {"type", "command", "url", "args", "env"}
+
+
+def convert(spec):
+    kind = spec.get("type", "stdio")
+    if kind == "http":
+        return {"type": "remote", "url": spec["url"]}
+    if kind not in ("stdio", "local"):
+        raise ValueError(f"unknown MCP server type: {kind}")
+
+    command = spec.get("command") or []
+    if isinstance(command, str):
+        command = [command, *spec.get("args", [])]
+    entry = {"type": "local", "command": list(command), "cwd": str(Path.home())}
+    env = spec.get("env") or {}
+    if env:
+        entry["environment"] = env
+    return entry
+
+
+def main():
+    check_only = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] not in ([], ["--check"]):
+        print(__doc__, file=sys.stderr)
+        return 2
+
+    source = json.loads(SOURCE.read_text())
+    servers = source.get("mcp", {}).get("servers", {})
+
+    converted = {}
+    for name, spec in servers.items():
+        try:
+            entry = convert(spec)
+        except (KeyError, ValueError) as exc:
+            print(f"mcp-sync-opencode: skip {name}: {exc}", file=sys.stderr)
+            continue
+        converted[name] = entry
+
+    existing = {}
+    if TARGET.exists():
+        try:
+            existing = json.loads(TARGET.read_text())
+        except json.JSONDecodeError as exc:
+            print(f"mcp-sync-opencode: {TARGET} is not valid JSON: {exc}", file=sys.stderr)
+            return 1
+
+    current = existing.get("mcp", {}).get("servers", {})
+    merged = {}
+    for name, entry in converted.items():
+        local = {k: v for k, v in current.get(name, {}).items() if k not in OWNED}
+        merged[name] = {**entry, **local}
+    for name, spec in current.items():
+        if name not in merged:
+            merged[name] = spec
+
+    updated = dict(existing)
+    mcp = dict(existing.get("mcp", {}))
+    mcp["servers"] = merged
+    updated["mcp"] = mcp
+    rendered = json.dumps(updated, indent=2) + "\n"
+
+    if check_only:
+        before = json.dumps(existing, indent=2) + "\n"
+        if before != rendered:
+            print(f"would update {TARGET}", file=sys.stderr)
+            return 1
+        print(f"{TARGET} is in sync ({len(merged)} servers)")
+        return 0
+
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    tmp = TARGET.with_suffix(TARGET.suffix + ".tmp")
+    tmp.write_text(rendered)
+    os.replace(tmp, TARGET)
+    print(f"Synced {len(merged)} MCP servers into {TARGET}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
