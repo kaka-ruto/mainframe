@@ -6,7 +6,7 @@ description: Run quality gates and fix failing tests in anywaye checkouts on the
 # Gates and test fixes in anywaye repos
 
 Checkout root:
-- Mac: `$HOME/code/anywaye/<repo>` (normally `/Users/kaka/code/anywaye/<repo>`).
+- Mac: `$HOME/code/anywaye/<repo>`.
 - dev-mf: `/code/anywaye/<repo>`.
 
 Resolve it once with `REPO_ROOT=$(test -d /code/anywaye/<repo> && echo /code/anywaye/<repo> || echo $HOME/code/anywaye/<repo>)`. Never assume the Mac path on the box or vice versa. The `dev-mf` skill covers VPS-specific operations.

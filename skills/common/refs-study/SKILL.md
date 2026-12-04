@@ -6,7 +6,7 @@ description: Shallow-clone an external project into the local refs directory and
 # Reference study workflow
 
 Resolve the refs root (`REFS`):
-- Mac: `$HOME/code/refs` (normally `/Users/kaka/code/refs`).
+- Mac: `$HOME/code/refs`.
 - dev-mf: `/code/refs`.
 
 ```sh
