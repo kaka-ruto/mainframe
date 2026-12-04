@@ -7,7 +7,7 @@ One list of MCP servers, applied to every agent on the machine.
   enabled entry points at a per-server `config.json` under `servers/`.
 - `servers/<name>/` — install script plus the server definition `mf mcp apply`
   reads.
-- `../bin/mcp-sync-opencode` — the OpenCode half (see below).
+- `../agents/opencode/bin/sync-mcp` — the OpenCode half (see below).
 
 ## The seven servers
 
@@ -32,18 +32,18 @@ available; it is not part of the default seven.
 mf mcp install --all          # install local server binaries (where there is an install script)
 mf mcp test --all             # check they answer an MCP handshake
 mf mcp apply                  # ZCode, Claude and Codex configs
-bin/mcp-sync-opencode         # OpenCode config
+agents/opencode/bin/sync-mcp         # OpenCode config
 ```
 
 `mf mcp apply` has no OpenCode branch, and its `stdio` shape is not OpenCode
-V2's shape (`local` plus a command array). `bin/mcp-sync-opencode` reads
+V2's shape (`local` plus a command array). `agents/opencode/bin/sync-mcp` reads
 `config.json` and merges the result into `~/.config/opencode/opencode.json`,
 which is where OpenCode V2 actually keeps its global MCP servers — not
 `~/.config/opencode/mcp.json`. It preserves unrelated settings and any
 OpenCode-specific per-server keys (`cwd`, `pool`, `environment`, `timeout`,
 `protocol`, `headers`, `oauth`) and leaves servers it does not own alone.
 
-`bin/mcp-sync-opencode --check` exits 1 if the live config would change; use
+`agents/opencode/bin/sync-mcp --check` exits 1 if the live config would change; use
 it after changing this directory.
 
 Config changes apply live in OpenCode — no restart. Remotes with OAuth need
@@ -58,4 +58,4 @@ anything useful.
    `mf mcp apply` reads: `type`, `command`, `args`, `env` for local; `type` and
    `url` for remote).
 3. Add an `install.sh` when there is something to install.
-4. Run `bin/mcp-sync-opencode --check` and `mf mcp test <name>`.
+4. Run `agents/opencode/bin/sync-mcp --check` and `mf mcp test <name>`.

@@ -12,7 +12,7 @@ protocol, headers, oauth) are kept as-is, so an OpenCode-specific tweak to a
 server is not lost on the next sync. Servers that are not in mcp/config.json
 are also left alone.
 
-Use: bin/mcp-sync-opencode [--check]
+Use: agents/opencode/bin/sync-mcp [--check]
   --check  print the diff instead of writing (exit 1 if it would change)
 """
 
@@ -21,9 +21,9 @@ import os
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "mcp" / "config.json"
-EXTRA = REPO / "opencode" / "mcp-infisical.json"
+EXTRA = REPO / "agents" / "opencode" / "mcp-infisical.json"
 TARGET = Path(
     os.environ.get(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")

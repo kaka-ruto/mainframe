@@ -17,9 +17,8 @@ mainframe/
 ├── git/                   # Git config (gitconfig, gitignore)
 ├── editor/                # Editor config (nvim/astronvim)
 ├── terminal/              # Terminal config (tmux, kitty, alacritty)
-├── opencode/              # OpenCode provider/MCP blocks (file refs, no secrets)
+├── agents/                # Per-agent config, scripts, chat sync (one dir per agent)
 ├── secret-refs/           # Machine secret names only (never values)
-├── docs/                  # Design specs
 ├── ssh/                   # SSH config (no keys)
 ├── bin/                   # Custom scripts
 ├── os/                    # OS-specific settings
@@ -49,9 +48,9 @@ in Infisical, with `mf secrets` as the local-first store. No secret value is
 committed: `secret-refs/machine.conf` lists names only.
 
 ```sh
-bin/secrets-materialize     # write Infisical secrets to ~/.config/secrets (0600)
-bin/opencode-sync-providers # apply opencode/provider.json with {file:...} refs
-bin/mcp-sync-opencode       # apply mcp/config.json + opencode/mcp-infisical.json
+bin/secrets-materialize              # write Infisical secrets to ~/.config/secrets (0600)
+agents/opencode/bin/sync-providers   # apply agent provider.json with {file:...} refs
+agents/opencode/bin/sync-mcp         # apply mcp/config.json + agent mcp-infisical.json
 ```
 
 OpenCode resolves `{file:...}` at load time and reloads config live, so no

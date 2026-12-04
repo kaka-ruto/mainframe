@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Apply the mainframe reflection provider list to OpenCode V2 global config.
 
-Reads opencode/providers.json and merges its `providers` block into
+Reads agents/opencode/provider.json and merges its `providers` block into
 ~/.config/opencode/opencode.json, preserving all other keys (mcp, model, etc.)
 and any local per-provider tweaks.
 
-Use: bin/opencode-sync-providers [--check]
+Use: agents/opencode/bin/sync-providers [--check]
 """
 
 import json
@@ -13,8 +13,8 @@ import os
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-SOURCE = REPO / "opencode" / "provider.json"
+REPO = Path(__file__).resolve().parents[3]
+SOURCE = REPO / "agents" / "opencode" / "provider.json"
 TARGET = Path(
     os.environ.get(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
