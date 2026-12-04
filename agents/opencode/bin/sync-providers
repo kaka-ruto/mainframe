@@ -20,6 +20,7 @@ TARGET = Path(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
     )
 )
+TARGETS = list(dict.fromkeys([TARGET, TARGET.with_suffix(".jsonc")]))
 
 # Fields the source owns for a provider; everything else on an existing provider
 # is a local OpenCode setting and survives the merge.
@@ -60,17 +61,20 @@ def main():
 
     if check_only:
         before = json.dumps(existing, indent=2) + "\n"
-        if before != rendered:
-            print(f"would update {TARGET}", file=sys.stderr)
+        if before != rendered or any(
+            not target.exists() or target.read_text() != rendered for target in TARGETS
+        ):
+            print(f"would update {' and '.join(str(t) for t in TARGETS)}", file=sys.stderr)
             return 1
         print(f"{TARGET} is in sync ({len(merged)} providers)")
         return 0
 
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    tmp = TARGET.with_suffix(TARGET.suffix + ".tmp")
-    tmp.write_text(rendered)
-    os.replace(tmp, TARGET)
-    print(f"Synced {len(merged)} providers into {TARGET}")
+    for target in TARGETS:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(rendered)
+        os.replace(tmp, target)
+    print(f"Synced {len(merged)} providers into {' and '.join(str(t) for t in TARGETS)}")
     return 0
 
 

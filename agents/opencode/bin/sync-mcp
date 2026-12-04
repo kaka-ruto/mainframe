@@ -29,6 +29,8 @@ TARGET = Path(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
     )
 )
+# OpenCode discovers global config as .jsonc on some platforms; keep both in sync.
+TARGETS = list(dict.fromkeys([TARGET, TARGET.with_suffix(".jsonc")]))
 
 # Fields the source owns; every other key on an existing server is a local
 # OpenCode setting and survives the merge.
@@ -42,13 +44,22 @@ def convert(spec):
     if kind not in ("stdio", "local"):
         raise ValueError(f"unknown MCP server type: {kind}")
 
+    def localize(value):
+        if isinstance(value, str) and value.startswith("~/"):
+            return str(Path.home() / value[2:])
+        return value
+
     command = spec.get("command") or []
     if isinstance(command, str):
         command = [command, *spec.get("args", [])]
-    entry = {"type": "local", "command": list(command), "cwd": str(Path.home())}
+    entry = {
+        "type": "local",
+        "command": [localize(c) for c in command],
+        "cwd": str(Path.home()),
+    }
     env = spec.get("env") or {}
     if env:
-        entry["environment"] = env
+        entry["environment"] = {k: localize(v) for k, v in env.items()}
     return entry
 
 
@@ -103,17 +114,20 @@ def main():
 
     if check_only:
         before = json.dumps(existing, indent=2) + "\n"
-        if before != rendered:
-            print(f"would update {TARGET}", file=sys.stderr)
+        if before != rendered or any(
+            not target.exists() or target.read_text() != rendered for target in TARGETS
+        ):
+            print(f"would update {' and '.join(str(t) for t in TARGETS)}", file=sys.stderr)
             return 1
         print(f"{TARGET} is in sync ({len(merged)} servers)")
         return 0
 
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    tmp = TARGET.with_suffix(TARGET.suffix + ".tmp")
-    tmp.write_text(rendered)
-    os.replace(tmp, TARGET)
-    print(f"Synced {len(merged)} MCP servers into {TARGET}")
+    for target in TARGETS:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(rendered)
+        os.replace(tmp, target)
+    print(f"Synced {len(merged)} MCP servers into {' and '.join(str(t) for t in TARGETS)}")
     return 0
 
 
