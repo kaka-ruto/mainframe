@@ -77,6 +77,67 @@ auth:
     - github.com
   # github_token_secret: GITHUB_TOKEN  # set once a token is stored; gh then logs in non-interactively
 
+# All fleet machines use the same code root, expressed as ~/code.
+code_root: ~/code
+
+# Third-party reference repos: shallow clones from their upstream URLs,
+# under <code_root>/refs/{owner}/{repo}. Never pushed to this account.
+refs:
+  dir: refs
+  shallow: true
+  repos:
+    - name: agentclientprotocol/agent-client-protocol
+      url: https://github.com/agentclientprotocol/agent-client-protocol.git
+    - name: anomalyco/browse
+      url: https://github.com/anomalyco/browse
+    - name: anomalyco/models.dev
+      url: https://github.com/anomalyco/models.dev.git
+    - name: anomalyco/openauth
+      url: https://github.com/anomalyco/openauth.git
+    - name: anomalyco/opencode
+      url: https://github.com/anomalyco/opencode.git
+    - name: anomalyco/opencode-rune
+      url: https://github.com/anomalyco/opencode-rune.git
+    - name: anomalyco/opentunnel
+      url: https://github.com/anomalyco/opentunnel.git
+    - name: bjesus/opencode-web
+      url: https://github.com/bjesus/opencode-web.git
+    - name: coder/coder
+      url: https://github.com/coder/coder
+    - name: daytona/daytona
+      url: https://github.com/daytonaio/daytona
+    - name: e2b/runtime
+      url: https://github.com/e2b-dev/runtime
+    - name: fatedier/frp
+      url: https://github.com/fatedier/frp.git
+    - name: gastown
+      url: https://github.com/gastownhall/gastown
+    - name: hahahehe-coder/opencode-sidebar
+      url: https://github.com/hahahehe-coder/opencode-sidebar.git
+    - name: jdormit/opencode-web
+      url: https://github.com/jdormit/opencode-web.git
+    - name: octelium/cordium
+      url: https://github.com/octelium/cordium
+    - name: opencolin/opencode-cloud
+      url: https://github.com/opencolin/opencode-cloud.git
+    - name: opensandbox/OpenSandbox
+      url: https://github.com/opensandbox-group/OpenSandbox
+    - name: orca
+      url: https://github.com/stablyai/orca
+    - name: pRizz/opencode-cloud
+      url: https://github.com/pRizz/opencode-cloud.git
+    - name: prokube/pk-opencode-webui
+      url: https://github.com/prokube/pk-opencode-webui.git
+
+# Worktrees to recreate on every fleet machine from pushed branches.
+worktrees:
+  - repo: anywaye/any
+    name: any-boax-executor
+    branch: boax-executor
+  - repo: anywaye/harness
+    name: postgres-runtime
+    branch: postgres-runtime-wip
+
 dev:
   worktrees_dir: ~/code/worktrees
   shell: shell/

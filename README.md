@@ -65,10 +65,16 @@ history does not revoke it.
 
 ## Fleet setup
 
-`mainframe.yml` declares `auth:` (GitHub user, git identity, SSH key secret,
-known_hosts) and `dev.worktrees_dir`. `mf apply` installs the agents enabled in
-`agents/registry.json`, materializes their secrets and verifies them; `mf
-worktree add <repo> <branch>` uses the configured worktrees directory.
+`mainframe.yml` declares `code_root: ~/code` for every fleet machine, `auth:`
+(GitHub user, git identity, SSH key secret, known_hosts), `refs:` (third-party
+repos shallow-cloned to `<code_root>/refs/{owner}/{repo}` from their upstream
+URLs, never pushed here) and `worktrees:` (repos/branches recreated from git).
+`dev.worktrees_dir` defaults to `<code_root>/worktrees`; new worktrees go to
+`<worktrees_dir>/{repo}/{name}`.
+
+`mf apply` installs the agents enabled in `agents/registry.json`, materializes
+their secrets, verifies them, refreshes the shallow refs and the configured
+worktrees. All of this is driven by git-synced config — no per-machine scripts.
 
 ## Publishing box specs to boax
 
