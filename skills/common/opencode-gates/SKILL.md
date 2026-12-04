@@ -1,15 +1,11 @@
 ---
-name: anywaye-gates
-description: Run quality gates and fix failing tests in anywaye checkouts on the Mac or dev-mf (boax, identity, website, billing, harness) — exact gate commands, the local prerequisites behind most "pre-existing" failures (Postgres roles, golangci-lint, port conflicts), and the user's rules for test fixes (tests first, no skips, no weakening, report environment-only blockers, do not commit). Use when asked to "fix failing tests", run bin/prime / make verify / bun run check, or when identity or billing tests fail with permission or role errors.
+name: opencode-gates
+description: Run quality gates and fix failing tests in anywaye checkouts from OpenCode on any machine (boax, identity, website, billing, harness) — exact gate commands, the local prerequisites behind most "pre-existing" failures (Postgres roles, golangci-lint, port conflicts), and the user's rules for test fixes (tests first, no skips, no weakening, report environment-only blockers, do not commit). Use when asked to "fix failing tests", run bin/prime / make verify / bun run check, or when identity or billing tests fail with permission or role errors.
 ---
 
 # Gates and test fixes in anywaye repos
 
-Checkout root:
-- Mac: `$HOME/code/anywaye/<repo>`.
-- dev-mf: `/code/anywaye/<repo>`.
-
-Resolve it once with `REPO_ROOT=$(test -d /code/anywaye/<repo> && echo /code/anywaye/<repo> || echo $HOME/code/anywaye/<repo>)`. Never assume the Mac path on the box or vice versa. The `dev-mf` skill covers VPS-specific operations.
+Checkouts live at `$HOME/code/anywaye/<repo>` on every machine. Set `REPO_ROOT=$HOME/code/anywaye/<repo>` and use it for every command. The `dev-mf` skill covers VPS-specific operations.
 
 ## Gate commands
 
@@ -38,6 +34,6 @@ Run the narrowest check first: `go test ./internal/<pkg>/…`, `npm test -- <fil
 - No `t.Skip` / `test.skip`, no weakened assertions, no fake passes.
 - Environment-only blocker: state the exact prerequisite and leave the test honest.
 - Do not invent prices, do not add dependencies.
-- Do NOT commit or push unless asked; another agent may own the tree. Work in the working tree only when the task says so, otherwise in a worktree (skill `anywaye-worktrees`).
+- Do NOT commit or push unless asked; another agent may own the tree. Work in the working tree only when the task says so, otherwise in a worktree (skill `opencode-worktrees`).
 - Do not touch `anywaye/harness` unless a fix genuinely requires it.
 - Report per repo: files changed, tests run, anything deliberately left failing and the exact reason.
