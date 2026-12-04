@@ -887,7 +887,7 @@ RubyGems version          3.3.7
 Rack version              3.0.8
 JavaScript Runtime        Node.js (V8)
 Middleware:               ActionDispatch::HostAuthorization, Rack::Sendfile, ...
-Application root          /home/code/my_app
+Application root          /home~/code/my_app
 Environment               development
 Database adapter          sqlite3
 Database schema version   20250205173523

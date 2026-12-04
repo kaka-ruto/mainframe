@@ -5,7 +5,7 @@ description: Run quality gates and fix failing tests in anywaye checkouts from O
 
 # Gates and test fixes in anywaye repos
 
-Checkouts live at `$HOME/code/anywaye/<repo>` on every machine. Set `REPO_ROOT=$HOME/code/anywaye/<repo>` and use it for every command. The `dev-mf` skill covers VPS-specific operations.
+Checkouts live at `$HOME~/code/anywaye/<repo>` on every machine. Set `REPO_ROOT=$HOME~/code/anywaye/<repo>` and use it for every command. The `dev-mf` skill covers VPS-specific operations.
 
 ## Gate commands
 

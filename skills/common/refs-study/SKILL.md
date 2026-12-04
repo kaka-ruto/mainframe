@@ -1,11 +1,11 @@
 ---
 name: refs-study
-description: Shallow-clone an external project into $HOME/code/refs and study it, usually to compare it with what anywaye is building (orgs like anomalyco, gastown, orca, frp). Use when the user says "clone X into refs", "study X", "compare X to anywaye", or asks how another project solves a problem anywaye has.
+description: Shallow-clone an external project into $HOME~/code/refs and study it, usually to compare it with what anywaye is building (orgs like anomalyco, gastown, orca, frp). Use when the user says "clone X into refs", "study X", "compare X to anywaye", or asks how another project solves a problem anywaye has.
 ---
 
 # Reference study workflow
 
-Refs live at `$HOME/code/refs` on every machine. Set `REFS=$HOME/code/refs`.
+Refs live at `$HOME~/code/refs` on every machine. Set `REFS=$HOME~/code/refs`.
 
 ## Clone
 
@@ -21,7 +21,7 @@ Already present (check before cloning): agentclientprotocol, anomalyco, bjesus, 
 
 ## Study
 
-For a comparison, launch parallel research agents: one on the reference project, one on the anywaye code under the local checkout root `$HOME/code/anywaye`. Ask each for architecture, core concepts, workflows, what is novel, and file:line evidence. Read-only.
+For a comparison, launch parallel research agents: one on the reference project, one on the anywaye code under the local checkout root `$HOME~/code/anywaye`. Ask each for architecture, core concepts, workflows, what is novel, and file:line evidence. Read-only.
 
 ## Compare
 

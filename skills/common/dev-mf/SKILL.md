@@ -66,31 +66,31 @@ source ~/.env   # or ~/.secrets
 
 ## Where things live on the box
 
-- Repos: `/code/anywaye/<repo>` (e.g. `/code/anywaye/ship`, `/code/anywaye/ella`)
+- Repos: `~/code/anywaye/<repo>` (e.g. `~/code/anywaye/ship`, `~/code/anywaye/ella`)
 - **boax** is a separate application (sandbox/agent orchestration) developed and deployed
-  similarly to anywaye services. Repo: `/code/anywaye/boax`. Uses the same conventions:
+  similarly to anywaye services. Repo: `~/code/anywaye/boax`. Uses the same conventions:
   worktrees, feature flags, `bin/prime`, `bin/deploy`, Argo CD on prod.
-- Shared infra: started from `/code/anywaye/identity` via `bin/dev`
+- Shared infra: started from `~/code/anywaye/identity` via `bin/dev`
 - Postgres: `localhost:15500` (user `anywaye`, password `anywaye`)
 - Redis: `localhost:15800`
 - NATS: `localhost:15600` (client), `15700` (monitoring)
 - **Non-anywaye projects:** the box also hosts the konstrainc repos under
-  `/code/konstrainc/` (kawibot, core, site, desktop, data-engine). They use the
+  `~/code/konstrainc/` (kawibot, core, site, desktop, data-engine). They use the
   host PostgreSQL 16 cluster on `127.0.0.1:5432` (databases `kawibot_*` and
   `data_engine_*`) and have their own toolchains. See the `konstrainc` skill for
   paths, env, commands, and known test-suite caveats. Do not run Kamal
   deployments from this box.
 
-## Private notes (`/code/anywaye/notes/`)
+## Private notes (`~/code/anywaye/notes/`)
 
-Private operator notes live in `/code/anywaye/notes/` (MD files, organized in
+Private operator notes live in `~/code/anywaye/notes/` (MD files, organized in
 subdirectories). These are **never public** — they sync to the private docs build
 (`dist/notes`) served at `/notes/*` behind the identity gate (auth.anywaye.com).
 
-- **Index:** `/code/anywaye/notes/README.md` (privacy policy, structure, publishing)
-- **Infisical:** `/code/anywaye/notes/infrastructure/infisical.md` — self-hosted
+- **Index:** `~/code/anywaye/notes/README.md` (privacy policy, structure, publishing)
+- **Infisical:** `~/code/anywaye/notes/infrastructure/infisical.md` — self-hosted
   setup on dev-mf (Docker Compose, caddy, Cloudflare, agent-vault proxy)
-- **Two-tier arch:** `/code/anywaye/notes/architecture/two-tier.md` — app-mf + data-mf
+- **Two-tier arch:** `~/code/anywaye/notes/architecture/two-tier.md` — app-mf + data-mf
   split, connection strings, migration status
 - **Rule:** Never include secret values. Reference Bitwarden items by name.
 - **Publishing:** `bin/sync-content` reads `anywaye/notes/**` into the docs build.
@@ -98,7 +98,7 @@ subdirectories). These are **never public** — they sync to the private docs bu
 ## Infisical (self-hosted secrets + agent-vault)
 
 Infisical runs on dev-mf via Docker Compose. See the private note for full details:
-`/code/anywaye/notes/infrastructure/infisical.md`.
+`~/code/anywaye/notes/infrastructure/infisical.md`.
 
 Quick reference:
 - **URLs:** https://vault.anywaye.com (Infisical), https://proxy.anywaye.com (agent-vault proxy)
@@ -112,7 +112,7 @@ Quick reference:
 
 **Agent instructions:** When adding secrets or configuring services that should be
 accessed via the agent-vault proxy, read the private notes first:
-`/code/anywaye/notes/infrastructure/infisical.md` (on dev-mf). This note
+`~/code/anywaye/notes/infrastructure/infisical.md` (on dev-mf). This note
 documents the Infisical setup, proxy configuration, credential flow, and
 Bitwarden item names. Do not guess — read the note.
 
@@ -146,10 +146,10 @@ and keep the box clean, **always work in a git worktree**, never directly on
 
 1. Create a worktree under the shared worktrees directory:
    ```sh
-   mkdir -p /code/anywaye/worktrees
-   cd /code/anywaye/<repo>
-   git worktree add /code/anywaye/worktrees/<repo>-<task> -b <task-branch>
-   cd /code/anywaye/worktrees/<repo>-<task>
+   mkdir -p ~/code/anywaye/worktrees
+   cd ~/code/anywaye/<repo>
+   git worktree add ~/code/anywaye/worktrees/<repo>-<task> -b <task-branch>
+   cd ~/code/anywaye/worktrees/<repo>-<task>
    ```
 2. Do all development, testing, and verification inside the worktree.
 3. Never edit files in the canonical repo directory directly.
@@ -397,7 +397,7 @@ app-mf skill.
 1. Run the full gate (`./bin/prime` or `mise run prime`) inside the worktree and confirm green.
 2. Merge the branch to `master` (this is the prod deploy trigger):
    ```sh
-   cd /code/anywaye/<repo>
+   cd ~/code/anywaye/<repo>
    git checkout master
    git merge --no-ff <task-branch> -m "merge: <task summary>"
    git push origin master
@@ -405,8 +405,8 @@ app-mf skill.
    ```
 3. **Clean up everything created for this worktree AND any supporting files:**
    ```sh
-   cd /code/anywaye/<repo>
-   git worktree remove /code/anywaye/worktrees/<repo>-<task>
+   cd ~/code/anywaye/<repo>
+   git worktree remove ~/code/anywaye/worktrees/<repo>-<task>
    git branch -d <task-branch>
    git worktree prune
    # Remove any temp files, build outputs, scratch dirs, or logs created during the task
@@ -418,7 +418,7 @@ app-mf skill.
    git worktree list          # only the main worktree should remain
    git status                 # clean
    git branch                 # no leftover task branches
-   ls /code/anywaye/worktrees/  # no leftover worktrees
+   ls ~/code/anywaye/worktrees/  # no leftover worktrees
    ls /tmp/ | grep <task>     # no leftover temp files
    ```
 
@@ -428,8 +428,8 @@ If work is abandoned (task cancelled, approach failed, superseded), **clean up
 immediately** — do not leave dangling worktrees or branches:
 
 ```sh
-cd /code/anywaye/<repo>
-git worktree remove --force /code/anywaye/worktrees/<repo>-<task>
+cd ~/code/anywaye/<repo>
+git worktree remove --force ~/code/anywaye/worktrees/<repo>-<task>
 git branch -D <task-branch>
 git worktree prune
 # Remove any temp files, build outputs, scratch dirs, or logs created during the task
@@ -636,8 +636,8 @@ After every deploy:
 ```sh
 ssh dev-mf
 source ~/.env   # or ~/.secrets
-cd /code/anywaye/identity
-export KIT_STACK_DIR=/code/anywaye/kit
+cd ~/code/anywaye/identity
+export KIT_STACK_DIR=~/code/anywaye/kit
 export KIT_STACK_REF=e20d20664e6f1dc0bfb1023874367d2be43370d5
 export KIT_DEV_PROFILES=          # skip observability: LGTM lives in prod only; dev relies on service logs
 export KIT_POSTGRES_DATABASES="identity,ship,ella,cafe,core,courier,billing,gateway,keyholder,kit,loom,notes,oauth-stub,platform,press,website,docs,anywaye-py,anywaye-rb,anywaye-ts,box,darkroom,boax"
@@ -654,11 +654,11 @@ package installation, Tailscale, hardening, and directory setup).
 ```sh
 # Go services (ship, billing, gateway, identity, press)
 source ~/.env
-cd /code/anywaye/<service>
+cd ~/code/anywaye/<service>
 DATABASE_URL="postgres://<service>:anywaye@localhost:15500/<service>?sslmode=disable" ./bin/migrate
 
 # ella (Python, SQL migrations)
-cd /code/anywaye/ella/migrations
+cd ~/code/anywaye/ella/migrations
 for f in $(ls *.sql | sort); do
   PGPASSWORD=anywaye psql "postgres://ella:anywaye@localhost:15500/ella?sslmode=disable" -v ON_ERROR_STOP=1 -f "$f"
 done
@@ -726,7 +726,7 @@ sudo -u postgres psql -c 'CREATE DATABASE <svc>_prodtest;'
 sudo -u postgres psql -d <svc>_prodtest -f /tmp/<svc>.sql
 # 4. apply all migrations:
 sudo -u postgres env SHIP_DATABASE_URL='postgres:///<svc>_prodtest?sslmode=disable' \
-  /code/anywaye/worktrees/<task>/bin/migrate
+  ~/code/anywaye/worktrees/<task>/bin/migrate
 # 5. verify, then clean up:
 sudo -u postgres psql -c 'DROP DATABASE IF EXISTS <svc>_prodtest;'
 rm -f /tmp/<svc>.dump /tmp/<svc>.sql
@@ -738,7 +738,7 @@ The ops bearer token is in `~/.zcode/cli/config.json` under
 ## Running gates
 
 ```sh
-ssh dev-mf 'cd /code/anywaye/ship && ./bin/prime'
+ssh dev-mf 'cd ~/code/anywaye/ship && ./bin/prime'
 ```
 
 Or via the Go CLI: `mf audit` (runs the security audit, 0-100 score).
@@ -750,7 +750,7 @@ Or via the Go CLI: `mf audit` (runs the security audit, 0-100 score).
 Use the env-override approach (no `moon/anywaye` directory needed):
 
 ```sh
-/code/anywaye/build-loom.sh
+~/code/anywaye/build-loom.sh
 ```
 
 Or set `CAF_NOTES_PATH`, `CAF_PUBLIC_CONTENT_PATH`, and `CAF_PROJECT_<NAME>` manually.
@@ -758,9 +758,9 @@ Or set `CAF_NOTES_PATH`, `CAF_PUBLIC_CONTENT_PATH`, and `CAF_PROJECT_<NAME>` man
 ## Key gotchas
 
 1. **SSH env vars:** Source `~/.env` before running commands. Secrets are in Bitwarden.
-2. **Kit remote:** `bin/dev` fetches from `anywaye/kit` by default. Use `KIT_STACK_DIR=/code/anywaye/kit`.
+2. **Kit remote:** `bin/dev` fetches from `anywaye/kit` by default. Use `KIT_STACK_DIR=~/code/anywaye/kit`.
 3. **Kit ref:** `kit.ref` contains comments. Set `KIT_STACK_REF` to the bare SHA (`e20d20664e6f1dc0bfb1023874367d2be43370d5`), not the file contents.
-4. **COURIER_TOKEN:** Required by identity's compose. Set `COURIER_TOKEN=dummy` in `/code/anywaye/identity/.env`.
+4. **COURIER_TOKEN:** Required by identity's compose. Set `COURIER_TOKEN=dummy` in `~/code/anywaye/identity/.env`.
 5. **Tooling:** Go, Node, Docker, Helm, gh, osv-scanner are pre-installed by `mf provision`. Install extras as needed.
 6. **@types/node 22.23.4** doesn't exist on npm. Use 22.19.0 (anywaye-ts) or ^24 (website).
 7. **Billing** needs `vendor/anywaye` populated from `anywaye-rb`.
@@ -773,7 +773,7 @@ Or set `CAF_NOTES_PATH`, `CAF_PUBLIC_CONTENT_PATH`, and `CAF_PROJECT_<NAME>` man
 
 `ship`'s `fixProject` runs `scripts/sandbox_fixer.py` on dev-mf. The toolchain
 (`git`, `python3`, `npm`, `osv-scanner`, `gh`) is pre-installed by `mf provision`.
-The fixer script lives at `/code/anywaye/ship/scripts/sandbox_fixer.py`.
+The fixer script lives at `~/code/anywaye/ship/scripts/sandbox_fixer.py`.
 
 The fixer handles its own git auth via `GH_TOKEN` and force-pushes fix branches.
 It emits a `RESULT:` line that `ship` parses for counts.
@@ -794,10 +794,10 @@ Use that skill for anything prod-side. Short version:
 
 ## Useful scripts
 
-Box-side helper scripts live in `/code/anywaye/platform/scripts/` (migrate-all,
+Box-side helper scripts live in `~/code/anywaye/platform/scripts/` (migrate-all,
 start-services, status, build-loom). Run them via:
 ```sh
-ssh dev-mf '/code/anywaye/platform/scripts/<name>.sh'
+ssh dev-mf '~/code/anywaye/platform/scripts/<name>.sh'
 ```
 
 
@@ -812,9 +812,9 @@ tunnels to access them from your laptop.
 
 ## MASTER DISCIPLINE (non-negotiable, 2026-10-26)
 
-- **`master` is never dirty.** Every canonical repo on the box (`/code/anywaye/<repo>`) must be on `master`, clean, with no uncommitted changes, no leftover worktrees, branches, temp files, or scratch dirs. If `git status` is not empty, that is an emergency, not a "fix later."
+- **`master` is never dirty.** Every canonical repo on the box (`~/code/anywaye/<repo>`) must be on `master`, clean, with no uncommitted changes, no leftover worktrees, branches, temp files, or scratch dirs. If `git status` is not empty, that is an emergency, not a "fix later."
 - **`master` is always green.** `./bin/prime` (or `mise run prime`) must pass before anything merges. A red trunk blocks everyone.
-- **Never edit `master` directly.** All work happens in a git worktree (`/code/anywaye/worktrees/<repo>-<task>`), branched off `master`. The canonical repo directory is read-only for development. No commits, no file edits, no "quick fixes" on `master`.
+- **Never edit `master` directly.** All work happens in a git worktree (`~/code/anywaye/worktrees/<repo>-<task>`), branched off `master`. The canonical repo directory is read-only for development. No commits, no file edits, no "quick fixes" on `master`.
 - **Worktrees are mandatory, not optional.** One worktree per task/agent. Clean up (remove worktree + branch + temp files) when done or abandoned. Verify with `git worktree list`, `git status`, `git branch`.
 - **No leftover artifacts.** Anything created for a task (temp files, build outputs, scratch dirs, logs) must be deleted before finishing. If unsure, remove it.
 - **Incomplete work ships dark.** Use feature flags (`<SVC>_FEATURES` / `<SVC>_FEATURE_<NAME>`) instead of long-lived branches. Merge code to `master` behind a flag, flip it later.

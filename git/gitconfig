@@ -5,7 +5,7 @@
 [github]
 	user = kaka-ruto
 [init]
-    templatedir = ~/Code/kaka-ruto/mainframe/git/templates
+    templatedir = ~/code/kaka-ruto/mainframe/git/templates
 	defaultBranch = master
 [alias]
     # list all aliases

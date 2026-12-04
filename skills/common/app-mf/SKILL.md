@@ -157,7 +157,7 @@ Migrations run as a PreSync hook (Job) before the new pod deploys.
 Manual fallback:
 
 ```sh
-cd /code/anywaye/ship   # or website
+cd ~/code/anywaye/ship   # or website
 ./bin/publish
 ./bin/deploy
 ```
@@ -320,7 +320,7 @@ Backups go to the R2 bucket `app-mf-db-backups` (account
 `1e83e8ee4d1b6e51c2f4527ea005804d`, region auto, endpoint
 `https://1e83e8ee4d1b6e51c2f4527ea005804d.r2.cloudflarestorage.com`).
 
-**Architecture:** See `/code/anywaye/notes/architecture/two-tier.md` for the
+**Architecture:** See `~/code/anywaye/notes/architecture/two-tier.md` for the
 full two-tier (app-mf + data-mf) architecture.
 
 - **Cluster backup (plugin-based):** `cluster/postgres` (namespace `data`) uses the `barman-cloud.cloudnative-pg.io` plugin (no deprecated in-tree `spec.backup`):

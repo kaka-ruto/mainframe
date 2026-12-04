@@ -12,13 +12,13 @@ policy as the dev-mf and app-mf skills).
 
 ## Layout
 
-- Canonical repos: `/code/konstrainc/<repo>`
+- Canonical repos: `~/code/konstrainc/<repo>`
   - `kawibot` — Rails 8.1 app (the main product)
   - `core` — TypeScript package
   - `site` — Vite/TanStack site
   - `desktop` — Electron app
   - `data-engine` — Python FastAPI service
-- Worktrees: `/code/konstrainc/worktrees/<repo>-<task>`
+- Worktrees: `~/code/konstrainc/worktrees/<repo>-<task>`
 - Canonical repos must stay on `master`, clean. Work in a worktree, then merge.
 - The Mac workspace `/Users/kaka/Code/Kawibot` has no local copies of the
   migrated repos — only `README.md` and the non-migrated repos. Never create a
@@ -78,7 +78,7 @@ cluster, and never change the port.
 Already provisioned: gems installed, `bin/rails db:prepare` seeded the dev DBs.
 
 ```sh
-cd /code/konstrainc/kawibot
+cd ~/code/konstrainc/kawibot
 
 bin/dev                      # Overmind: Rails on 3001 + bin/jobs
 curl localhost:3001/up       # health check
@@ -121,13 +121,13 @@ The full suite is 1054 runs, with 1 failure and 17 errors:
 ## core / site / desktop (Node)
 
 ```sh
-cd /code/konstrainc/core
+cd ~/code/konstrainc/core
 npm ci && npm run verify            # typecheck + build + schema + node --test
 
-cd /code/konstrainc/site
+cd ~/code/konstrainc/site
 npm ci && npm run typecheck && npm run build
 
-cd /code/konstrainc/desktop
+cd ~/code/konstrainc/desktop
 npm ci && npm run typecheck && npm test
 ```
 
@@ -144,7 +144,7 @@ All three passed on 2026-11-13. Notes:
 ## data-engine (Python)
 
 ```sh
-cd /code/konstrainc/data-engine
+cd ~/code/konstrainc/data-engine
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
 .venv/bin/pip install cryptography      # required by tests/conftest.py, not in requirements
@@ -166,15 +166,15 @@ route set, so the auth-boundary guards fail. Not an environment problem.
 Kawibot uses a direct-to-master flow on this box (founder's choice):
 
 ```sh
-cd /code/konstrainc/<repo>
-git worktree add /code/konstrainc/worktrees/<repo>-<task> -b <task-branch>
-cd /code/konstrainc/worktrees/<repo>-<task>
+cd ~/code/konstrainc/<repo>
+git worktree add ~/code/konstrainc/worktrees/<repo>-<task> -b <task-branch>
+cd ~/code/konstrainc/worktrees/<repo>-<task>
 # work + run the gate
-cd /code/konstrainc/<repo>
+cd ~/code/konstrainc/<repo>
 git checkout master
 git merge --no-ff <task-branch> -m "merge: <task summary>"
 git push origin master
-git worktree remove /code/konstrainc/worktrees/<repo>-<task>
+git worktree remove ~/code/konstrainc/worktrees/<repo>-<task>
 git branch -d <task-branch>
 git worktree prune
 ```
@@ -185,7 +185,7 @@ git worktree prune
 - If GitHub rejects a direct push because of branch protection, stop and fall
   back to a branch + PR via `gh`; do not force-push `master`.
 - One worktree per task; remove it, its branch, and temp artifacts when done or
-  abandoned. Keep `/code/konstrainc/<repo>` on `master` and clean.
+  abandoned. Keep `~/code/konstrainc/<repo>` on `master` and clean.
 
 ## Quick verification
 

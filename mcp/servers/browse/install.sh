@@ -26,6 +26,3 @@ echo ""
 echo "Reminder: the Chrome extension must be installed and paired for 'existing browser' to work."
 echo "  Chrome Web Store: https://chromewebstore.google.com/detail/mfnicocicmmlkpjnaffgihfjkdjg"
 echo "  Pair with: browse status  (or browse pair)"
-EOF
-chmod +x /Users/kaka/code/kaka-ruto/mainframe/mcp/servers/browse/install.sh
-cat /Users/kaka/code/kaka-ruto/mainframe/mcp/servers/browse/install.sh
