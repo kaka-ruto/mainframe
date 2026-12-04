@@ -65,7 +65,20 @@ secrets:
 packages: packages.conf
 runtimes: runtimes.conf
 
+# Authentication setup applied by `mf apply` on every fleet machine.
+# Values are names of secrets in mf secrets / Infisical, never values.
+auth:
+  github_user: kaka-ruto
+  git:
+    name: Kaka Ruto
+    email: borecollins@gmail.com
+  ssh_key_secret: SSH_KEY_GITHUB
+  known_hosts:
+    - github.com
+  # github_token_secret: GITHUB_TOKEN  # set once a token is stored; gh then logs in non-interactively
+
 dev:
+  worktrees_dir: ~/code/worktrees
   shell: shell/
   git: git/
   editor: editor/

@@ -63,6 +63,13 @@ Infisical tokens, provider keys and private-key headers.
 No secret value is committed; if one ever is, rotate it — removing it from
 history does not revoke it.
 
+## Fleet setup
+
+`mainframe.yml` declares `auth:` (GitHub user, git identity, SSH key secret,
+known_hosts) and `dev.worktrees_dir`. `mf apply` installs the agents enabled in
+`agents/registry.json`, materializes their secrets and verifies them; `mf
+worktree add <repo> <branch>` uses the configured worktrees directory.
+
 ## Publishing box specs to boax
 
 This repo is the single source of truth for what an agent box contains.

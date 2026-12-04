@@ -8,8 +8,20 @@
     },
     "opencode": {
       "config": "agents/opencode/config.json",
+      "binary": "opencode",
       "enabled": true,
-      "description": "OpenCode V2 CLI AI coding assistant"
+      "description": "OpenCode V2 CLI AI coding assistant",
+      "install": {
+        "macos": "curl -fsSL https://opencode.ai/v2/install | bash",
+        "linux": "curl -fsSL https://opencode.ai/v2/install | bash",
+        "default": "curl -fsSL https://opencode.ai/v2/install | bash"
+      },
+      "apply": [
+        "bin/secrets-materialize",
+        "agents/opencode/bin/sync-providers",
+        "agents/opencode/bin/sync-mcp"
+      ],
+      "verify": "opencode --version && opencode mcp list"
     },
     "claude": {
       "config": "agents/claude/config.json",
