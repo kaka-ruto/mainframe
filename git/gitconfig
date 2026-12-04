@@ -163,6 +163,11 @@
 [apply]
     # do not warn about missing whitespace at EOF
     whitespace = nowarn
+# Enable the repo's pre-commit secret guard only in this config repo.
+# A global core.hooksPath would disable hooks in other repos that have their own.
+[includeIf "gitdir:~/code/kaka-ruto/mainframe/"]
+    path = ~/code/kaka-ruto/mainframe/git/hooks.gitconfig
+
 [core]
     excludesfile = ~/.gitignore_global
     pager = less -FXRS -x2

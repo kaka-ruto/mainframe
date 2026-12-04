@@ -56,13 +56,10 @@ agents/opencode/bin/sync-mcp         # apply mcp/config.json + agent mcp-infisic
 OpenCode resolves `{file:...}` at load time and reloads config live, so no
 restart is needed.
 
-To enable the pre-commit secret guard on each machine:
-
-```sh
-git config core.hooksPath hooks
-```
-
-It rejects staged JWTs, Infisical tokens, provider keys and private-key headers.
+The pre-commit secret guard is enabled by default in this repo through
+`git/hooks.gitconfig`, included from `git/gitconfig` via `includeIf`. It is scoped
+to this repo so other repos keep their own hooks. It rejects staged JWTs,
+Infisical tokens, provider keys and private-key headers.
 No secret value is committed; if one ever is, rotate it — removing it from
 history does not revoke it.
 
