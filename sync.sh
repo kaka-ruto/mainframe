@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sync.sh - sync personal dev configs (skills, MCP, dotfiles)
+# sync.sh - sync personal dev configs (skills, MCP; dotfiles come from the config dirs via mf apply)
 # Runs after mainframe OS provisioning
 # Secrets are injected by boax, not fetched here
 set -euo pipefail
@@ -34,13 +34,13 @@ if [ -f /tmp/devbox-config/mcp/config.json ]; then
     echo "MCP config synced."
 fi
 
-# Sync dotfiles
-if [ -d /tmp/devbox-config/dotfiles ]; then
-    for f in /tmp/devbox-config/dotfiles/.* /tmp/devbox-config/dotfiles/*; do
-        [ -f "$f" ] && ln -sf "$f" ~/$(basename "$f")
-    done
-    echo "Dotfiles synced."
-fi
+# Sync dotfiles (shell, git, editor, terminal)
+# No dotfiles/ directory: mf apply manages these dirs from this config repo.
+for dir in shell git editor terminal; do
+    if [ -d "/tmp/devbox-config/$dir" ]; then
+        echo "Syncing $dir..."
+    fi
+done
 
 # Clone project repos (customize this list)
 echo "=== Cloning project repos ==="
