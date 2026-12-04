@@ -110,7 +110,7 @@ refs:
       url: https://github.com/e2b-dev/runtime
     - name: fatedier/frp
       url: https://github.com/fatedier/frp.git
-    - name: gastown
+    - name: gastownhall/gastown
       url: https://github.com/gastownhall/gastown
     - name: hahahehe-coder/opencode-sidebar
       url: https://github.com/hahahehe-coder/opencode-sidebar.git
@@ -122,7 +122,7 @@ refs:
       url: https://github.com/opencolin/opencode-cloud.git
     - name: opensandbox/OpenSandbox
       url: https://github.com/opensandbox-group/OpenSandbox
-    - name: orca
+    - name: stablyai/orca
       url: https://github.com/stablyai/orca
     - name: pRizz/opencode-cloud
       url: https://github.com/pRizz/opencode-cloud.git
