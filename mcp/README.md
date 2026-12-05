@@ -3,8 +3,10 @@
 One list of MCP servers, applied to every agent on the machine.
 
 - `config.json` — the canonical, agent-neutral server list (ZCode shape).
-- `machines.json` — which of those servers are enabled per fleet machine;
-  servers not listed for a machine are written to OpenCode with `disabled: true`.
+- Each fleet machine in `fleet/*.yml` may narrow this list with `mcp.disabled`
+  (or `mcp.enabled` as a whitelist); `mf mcp enabled` resolves it for the
+  current host, and servers not enabled are written to OpenCode with
+  `disabled: true`.
 - `registry.json` — what `mf mcp` lists, installs, enables and tests. Each
   enabled entry points at a per-server `config.json` under `servers/`.
 - `servers/<name>/` — install script plus the server definition `mf mcp apply`

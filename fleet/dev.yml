@@ -16,6 +16,8 @@ machines:
     os: ubuntu-24.04
     mode: dev
     ssh_key: ssh-key-dev-mf
+    mcp:
+      disabled: [browse, bitwarden]
     sandboxes:
       enabled: true
       backend: boax
