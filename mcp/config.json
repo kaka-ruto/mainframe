@@ -20,14 +20,14 @@
         "command": "~/.local/bin/web-fetch",
         "args": [],
         "env": {},
-        "protocol": "legacy"
+        "protocol": "2026-07-28"
       },
       "web-search": {
         "type": "stdio",
         "command": "~/.local/bin/web-search",
         "args": [],
         "env": {},
-        "protocol": "legacy"
+        "protocol": "2026-07-28"
       },
       "cve-now": {
         "type": "http",

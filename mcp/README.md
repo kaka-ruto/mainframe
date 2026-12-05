@@ -50,7 +50,7 @@ it after changing this directory.
 
 `browse` is Mac-only (it needs your Chrome extension) and `bitwarden` is Mac-only
 by default (human secrets); both are disabled on dev-mf. `web-fetch` and
-`web-search` use `protocol: legacy` to match their MCP handshake.
+`web-search` pin `protocol: 2026-07-28` to match their MCP handshake.
 
 Config changes apply live in OpenCode — no restart. Remotes with OAuth need
 one sign-in through `/mcps`; `cloudflare` will show as needing authentication
