@@ -40,7 +40,7 @@ OWNED = {"type", "command", "url", "args", "env", "disabled", "protocol"}
 
 def enabled_servers():
     """Ask mf for the registry servers enabled on this fleet machine."""
-    out = subprocess.check_output(["mf", "mcp", "enabled", "--json"], text=True)
+    out = subprocess.check_output(["mf", "mcp", "enabled"], text=True)
     return set(json.loads(out))
 
 
