@@ -3,6 +3,8 @@
 One list of MCP servers, applied to every agent on the machine.
 
 - `config.json` — the canonical, agent-neutral server list (ZCode shape).
+- `machines.json` — which of those servers are enabled per fleet machine;
+  servers not listed for a machine are written to OpenCode with `disabled: true`.
 - `registry.json` — what `mf mcp` lists, installs, enables and tests. Each
   enabled entry points at a per-server `config.json` under `servers/`.
 - `servers/<name>/` — install script plus the server definition `mf mcp apply`
@@ -45,6 +47,10 @@ OpenCode-specific per-server keys (`cwd`, `pool`, `environment`, `timeout`,
 
 `agents/opencode/bin/sync-mcp --check` exits 1 if the live config would change; use
 it after changing this directory.
+
+`browse` is Mac-only (it needs your Chrome extension) and `bitwarden` is Mac-only
+by default (human secrets); both are disabled on dev-mf. `web-fetch` and
+`web-search` use `protocol: legacy` to match their MCP handshake.
 
 Config changes apply live in OpenCode — no restart. Remotes with OAuth need
 one sign-in through `/mcps`; `cloudflare` will show as needing authentication

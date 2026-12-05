@@ -6,11 +6,11 @@ and its "stdio" shape is not the V2 OpenCode shape ("local" + a command
 array). This script is the OpenCode half: it reads mcp/config.json, converts
 each server to V2, and merges it into ~/.config/opencode/opencode.json.
 
-Everything else in the file is preserved. Per-server keys that are not part
-of the connection definition (cwd, pool, environment, timeout, disabled,
-protocol, headers, oauth) are kept as-is, so an OpenCode-specific tweak to a
-server is not lost on the next sync. Servers that are not in mcp/config.json
-are also left alone.
+Servers are filtered per machine using mcp/machines.json and the machine
+names in fleet/dev.yml. Servers not enabled on this machine are kept in the
+config with "disabled": true so they never connect. Everything else in the
+file is preserved. Other local OpenCode settings (cwd, pool, environment,
+timeout, headers, oauth) survive the sync, as do servers not owned by mainframe.
 
 Use: agents/opencode/bin/sync-mcp [--check]
   --check  print the diff instead of writing (exit 1 if it would change)
@@ -18,12 +18,18 @@ Use: agents/opencode/bin/sync-mcp [--check]
 
 import json
 import os
+import platform
+import re
+import socket
+import subprocess
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "mcp" / "config.json"
 EXTRA = REPO / "agents" / "opencode" / "mcp-infisical.json"
+MACHINES = REPO / "mcp" / "machines.json"
+FLEET = REPO / "fleet" / "dev.yml"
 TARGET = Path(
     os.environ.get(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
@@ -34,13 +40,61 @@ TARGETS = list(dict.fromkeys([TARGET, TARGET.with_suffix(".jsonc")]))
 
 # Fields the source owns; every other key on an existing server is a local
 # OpenCode setting and survives the merge.
-OWNED = {"type", "command", "url", "args", "env"}
+OWNED = {"type", "command", "url", "args", "env", "disabled", "protocol"}
+
+
+def current_machine():
+    """Resolve this host to a name from fleet/dev.yml."""
+    forced = os.environ.get("MF_MACHINE")
+    if forced:
+        return forced
+    if not FLEET.exists():
+        return "macbook" if platform.system() == "Darwin" else "dev-mf"
+    text = FLEET.read_text()
+    local_ips = set()
+    try:
+        local_ips.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+    try:
+        out = subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout
+        local_ips.update(out.split())
+    except OSError:
+        pass
+    for block in re.split(r"\n\s*- name: ", text)[1:]:
+        name = block.splitlines()[0].strip()
+        host_match = re.search(r"^\s+host:\s*(\S+)", block, re.M)
+        host = host_match.group(1) if host_match else ""
+        if host == "local":
+            if platform.system() == "Darwin":
+                return name
+            continue
+        try:
+            cfg = subprocess.run(["ssh", "-G", host], capture_output=True, text=True).stdout
+            resolved = re.search(r"^hostname (\S+)", cfg, re.M)
+            if resolved:
+                remote_ips = set(socket.gethostbyname_ex(resolved.group(1))[2])
+                if remote_ips & local_ips:
+                    return name
+        except OSError:
+            continue
+    return "macbook" if platform.system() == "Darwin" else "dev-mf"
+
+
+def enabled_servers(machine):
+    if not MACHINES.exists():
+        return None
+    names = json.loads(MACHINES.read_text()).get(machine)
+    return set(names) if names is not None else None
 
 
 def convert(spec):
     kind = spec.get("type", "stdio")
     if kind == "http":
-        return {"type": "remote", "url": spec["url"]}
+        entry = {"type": "remote", "url": spec["url"]}
+        if spec.get("protocol"):
+            entry["protocol"] = spec["protocol"]
+        return entry
     if kind not in ("stdio", "local"):
         raise ValueError(f"unknown MCP server type: {kind}")
 
@@ -60,6 +114,8 @@ def convert(spec):
     env = spec.get("env") or {}
     if env:
         entry["environment"] = {k: localize(v) for k, v in env.items()}
+    if spec.get("protocol"):
+        entry["protocol"] = spec["protocol"]
     return entry
 
 
@@ -71,6 +127,9 @@ def main():
 
     source = json.loads(SOURCE.read_text())
     servers = source.get("mcp", {}).get("servers", {})
+    machine = current_machine()
+    enabled = enabled_servers(machine)
+    print(f"mcp-sync-opencode: machine={machine}", file=sys.stderr)
 
     converted = {}
     for name, spec in servers.items():
@@ -79,6 +138,8 @@ def main():
         except (KeyError, ValueError) as exc:
             print(f"mcp-sync-opencode: skip {name}: {exc}", file=sys.stderr)
             continue
+        if enabled is not None:
+            entry["disabled"] = name not in enabled
         converted[name] = entry
 
     existing = {}
@@ -105,6 +166,8 @@ def main():
         for name, spec in extra.items():
             local = {k: v for k, v in current.get(name, {}).items() if k not in extra_owned}
             merged[name] = {**spec, **local}
+            if enabled is not None:
+                merged[name]["disabled"] = name not in enabled
 
     updated = dict(existing)
     mcp = dict(existing.get("mcp", {}))

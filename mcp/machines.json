@@ -1,0 +1,20 @@
+{
+  "macbook": [
+    "browse",
+    "bitwarden",
+    "web-fetch",
+    "web-search",
+    "cve-now",
+    "cloudflare",
+    "cloudflare-docs",
+    "infisical"
+  ],
+  "dev-mf": [
+    "web-fetch",
+    "web-search",
+    "cve-now",
+    "cloudflare",
+    "cloudflare-docs",
+    "infisical"
+  ]
+}

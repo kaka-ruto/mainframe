@@ -19,13 +19,15 @@
         "type": "stdio",
         "command": "~/.local/bin/web-fetch",
         "args": [],
-        "env": {}
+        "env": {},
+        "protocol": "legacy"
       },
       "web-search": {
         "type": "stdio",
         "command": "~/.local/bin/web-search",
         "args": [],
-        "env": {}
+        "env": {},
+        "protocol": "legacy"
       },
       "cve-now": {
         "type": "http",
