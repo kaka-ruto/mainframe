@@ -106,6 +106,8 @@ refs:
       url: https://github.com/coder/coder
     - name: daytona/daytona
       url: https://github.com/daytonaio/daytona
+    - name: earendil-works/pi
+      url: https://github.com/earendil-works/pi
     - name: e2b/runtime
       url: https://github.com/e2b-dev/runtime
     - name: fatedier/frp
@@ -122,6 +124,8 @@ refs:
       url: https://github.com/opencolin/opencode-cloud.git
     - name: opensandbox/OpenSandbox
       url: https://github.com/opensandbox-group/OpenSandbox
+    - name: pingdotgg/t3code
+      url: https://github.com/pingdotgg/t3code
     - name: stablyai/orca
       url: https://github.com/stablyai/orca
     - name: pRizz/opencode-cloud
