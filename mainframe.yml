@@ -86,6 +86,8 @@ refs:
   dir: refs
   shallow: true
   repos:
+    - name: aarondfrancis/fleet
+      url: https://github.com/aarondfrancis/fleet
     - name: agentclientprotocol/agent-client-protocol
       url: https://github.com/agentclientprotocol/agent-client-protocol.git
     - name: anomalyco/browse
