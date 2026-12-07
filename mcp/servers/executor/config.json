@@ -1,0 +1,8 @@
+{
+  "name": "executor",
+  "type": "stdio",
+  "command": "executor",
+  "args": ["mcp"],
+  "env": {},
+  "secrets": {}
+}

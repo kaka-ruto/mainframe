@@ -19,9 +19,6 @@ Host dev-mf
     Port 22
     User ubuntu
     IdentityFile ~/.ssh/dev-mf
-    # Pair the Rune desktop app with OpenCode on dev-mf via localhost:49375.
-    # Local port 49374 is used by OpenCode on this Mac.
-    LocalForward 49375 127.0.0.1:49374
 
 # app-mf VPS
 Host app-mf

@@ -1,0 +1,13 @@
+{
+  "_about": "DATA: apps to install in a local Executor. URL only; Executor imports MCP over HTTP. Keep personal values here, never in scripts.",
+  "apps": [
+    {"name":"CVE Now","url":"https://mcp.cve.now/mcp"},
+    {"name":"Cloudflare Docs","url":"https://docs.mcp.cloudflare.com/mcp"},
+    {"name":"Cloudflare","url":"https://mcp.cloudflare.com/mcp"},
+    {"name":"Web Search","url":"http://127.0.0.1:4313/mcp"},
+    {"name":"Web Fetch","url":"http://127.0.0.1:4314/mcp"},
+    {"name":"Infisical","url":"http://127.0.0.1:4315/mcp"},
+    {"name":"Bitwarden","url":"http://127.0.0.1:4316/mcp"},
+    {"name":"Browse","url":"http://127.0.0.1:4317/mcp"}
+  ]
+}

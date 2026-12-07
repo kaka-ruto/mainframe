@@ -1,0 +1,7 @@
+# Start the local Executor stdio bridges after boot. The bridge definitions and
+# credentials stay in mcp/servers/executor/bridges.json, not in this file.
+description: Local Executor MCP bridges
+command: ~/code/kaka-ruto/mainframe/mcp/servers/executor/bridges.sh
+type: oneshot
+scope: user
+enabled: false

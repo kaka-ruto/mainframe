@@ -9,6 +9,8 @@ machines:
     host: local
     os: macos
     mode: dev
+    services:
+      enabled: [executor-bridges]
     sandboxes:
       enabled: false
   - name: dev-mf
@@ -18,6 +20,8 @@ machines:
     ssh_key: ssh-key-dev-mf
     mcp:
       disabled: [browse, bitwarden]
+    services:
+      enabled: [opencode]
     sandboxes:
       enabled: true
       backend: boax

@@ -68,6 +68,14 @@
       ],
       "install": "mcp/servers/infisical/install.sh",
       "config": "mcp/servers/infisical/config.json"
+    },
+    "executor": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Executor local MCP gateway (code mode over your apps/accounts). Local-only, no cloud.",
+      "secrets": [],
+      "install": "mcp/servers/executor/install.sh",
+      "config": "mcp/servers/executor/config.json"
     }
   },
   "version": 1

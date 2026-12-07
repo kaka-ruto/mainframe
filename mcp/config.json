@@ -54,6 +54,14 @@
           "INFISICAL_AUTH_METHOD": "access-token",
           "INFISICAL_PROJECT_ID": ""
         }
+      },
+      "executor": {
+        "type": "stdio",
+        "command": "executor",
+        "args": [
+          "mcp"
+        ],
+        "env": {}
       }
     }
   }

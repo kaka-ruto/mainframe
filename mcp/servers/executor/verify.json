@@ -1,0 +1,6 @@
+{
+  "_about": "DATA: identifiers needed by the read-only verification script. Not secrets, but kept in data rather than code.",
+  "envFile": "~/.config/mainframe/infisical.env",
+  "cloudflare": {"accountId":"acc_f2e973bc-b9a4-432b-8e3e-bead6cd6caba"},
+  "infisical": {"projectIdRef":"{env:INFISICAL_PROJECT_ID}","environment":"dev","path":"/"}
+}
