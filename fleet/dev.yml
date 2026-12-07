@@ -21,7 +21,7 @@ machines:
     mcp:
       disabled: [browse, bitwarden]
     services:
-      enabled: [opencode, dev-stack]
+      enabled: [opencode, dev-stack, dns-persist]
     sandboxes:
       enabled: true
       backend: boax

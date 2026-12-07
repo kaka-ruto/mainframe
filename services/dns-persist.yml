@@ -1,0 +1,9 @@
+# netplan owns link DNS on Linux; `resolvectl` alone is overwritten.
+# Keep the declared dns.yml resolvers in the netplan file and re-apply.
+description: Persist dns.yml resolvers through netplan
+command: ~/code/kaka-ruto/mainframe/bin/dns-persist
+type: oneshot
+scope: user
+after: [network-online.target]
+wants: [network-online.target]
+enabled: false

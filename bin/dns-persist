@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Make the resolvers declared in dns.yml survive systemd-networkd.
+#
+# `mf dns apply` calls `resolvectl`, which only changes the runtime link state.
+# netplan/systemd-networkd re-apply the provider's nameservers on every
+# `netplan apply`, link reconfiguration and lease renewal, silently undoing it.
+# This writes the declared addresses into the netplan ethernet that owns the
+# nameservers, then applies netplan. Idempotent; safe to run at every boot.
+set -euo pipefail
+
+CONFIG="$(cd "$(dirname "$0")/.." && pwd)"
+DNS_YML="$CONFIG/dns.yml"
+[ -f "$DNS_YML" ] || exit 0
+
+SERVERS="$(python3 - "$DNS_YML" <<'PY'
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1])) or {}
+out = []
+for iface in (d.get("interfaces") or {}).values():
+    for server in iface.get("servers") or []:
+        if server not in out:
+            out.append(str(server))
+print(" ".join(out))
+PY
+)"
+[ -n "$SERVERS" ] || { echo "dns-persist: no servers in $DNS_YML" >&2; exit 0; }
+
+echo "dns-persist: servers $SERVERS"
+sudo -n python3 - "$SERVERS" <<'PY'
+import glob, os, sys, yaml
+servers = sys.argv[1].split()
+for path in sorted(glob.glob("/etc/netplan/*.yaml")):
+    with open(path) as fh:
+        doc = yaml.safe_load(fh) or {}
+    changed = False
+    for eth in ((doc.get("network") or {}).get("ethernets") or {}).values():
+        ns = eth.get("nameservers")
+        if ns is None:
+            continue
+        if ns.get("addresses") != servers:
+            ns["addresses"] = list(servers)
+            changed = True
+    if not changed:
+        continue
+    tmp = path + ".mainframe.tmp"
+    with open(tmp, "w") as fh:
+        yaml.safe_dump(doc, fh, sort_keys=False, default_flow_style=False)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+    print(f"dns-persist: updated {path}")
+PY
+
+sudo -n netplan apply
