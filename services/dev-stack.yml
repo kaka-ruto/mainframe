@@ -1,7 +1,9 @@
-# Anywaye data services on dev-mf. The stack values live in identity/.env;
-# this declaration only overrides the kit checkout path for this host.
+# Anywaye data services on dev-mf. The pinned kit compose file and identity's
+# overrides live in the repos; this declaration only starts the containers.
+# Migrations/seed are deliberately not re-run at boot: the shared dev DB is
+# already migrated and bin/dev's --wait hangs on the one-shot NATS init job.
 description: Anywaye dev stack
-command: "cd ~/code/anywaye/identity && KIT_STACK_DIR=$HOME/code/anywaye/kit ./bin/dev up"
+command: "cd ~/code/anywaye/identity && KIT_COMPOSE_DIR=$HOME/code/anywaye/kit/templates/compose docker compose --project-directory . -f $HOME/code/anywaye/kit/templates/compose/docker-compose.yml -f ./docker-compose.yml up -d"
 type: oneshot
 scope: user
 after: [mainframe-dns.service]
