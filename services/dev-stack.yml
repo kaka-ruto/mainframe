@@ -1,0 +1,9 @@
+# Anywaye data services on dev-mf. The stack values live in identity/.env;
+# this declaration only overrides the kit checkout path for this host.
+description: Anywaye dev stack
+command: "cd ~/code/anywaye/identity && KIT_STACK_DIR=$HOME/code/anywaye/kit ./bin/dev up"
+type: oneshot
+scope: user
+after: [mainframe-dns.service]
+wants: [mainframe-dns.service]
+enabled: false
