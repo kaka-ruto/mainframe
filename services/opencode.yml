@@ -1,6 +1,6 @@
 # OpenCode background service. Opted in per machine via fleet/services.enabled.
 description: OpenCode background service
-command: ~/.opencode/bin/opencode2 service start
+command: ~/.opencode/bin/opencode service start
 type: oneshot
 scope: user
 enabled: false
