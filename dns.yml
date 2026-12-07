@@ -1,0 +1,8 @@
+# Public resolvers for this dev box. Applied at boot by mainframe-dns.service
+# so OpenCode's OpenTunnel client can reach opentunnel.xyz after a reboot.
+interfaces:
+  eth0:
+    os: linux
+    servers: [1.1.1.1, 8.8.8.8]
+    domains: ["~."]
+    default_route: true

@@ -3,4 +3,6 @@ description: OpenCode background service
 command: ~/.opencode/bin/opencode service start
 type: oneshot
 scope: user
+after: [mainframe-dns.service]
+wants: [mainframe-dns.service]
 enabled: false
