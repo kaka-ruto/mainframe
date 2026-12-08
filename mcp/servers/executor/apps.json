@@ -8,6 +8,7 @@
     {"name":"Web Fetch","url":"http://127.0.0.1:4314/mcp"},
     {"name":"Infisical","url":"http://127.0.0.1:4315/mcp"},
     {"name":"Bitwarden","url":"http://127.0.0.1:4316/mcp"},
-    {"name":"Browse","url":"http://127.0.0.1:4317/mcp"}
+    {"name":"Browse","url":"http://127.0.0.1:4317/mcp"},
+    {"name":"Agent Reach","url":"http://127.0.0.1:4318/mcp"}
   ]
 }

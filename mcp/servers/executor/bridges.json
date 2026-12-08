@@ -13,6 +13,7 @@
       "INFISICAL_PROJECT_ID":"{env:INFISICAL_PROJECT_ID}"
     }},
     {"name":"bitwarden","port":4316,"command":"~/.local/bin/mcp-wrappers/bitwarden-mcp","env":{}},
-    {"name":"browse","port":4317,"command":"~/.local/bin/browse mcp","env":{}}
+    {"name":"browse","port":4317,"command":"~/.local/bin/browse mcp","env":{}},
+    {"name":"agent-reach","port":4318,"command":"python3 ~/code/kaka-ruto/mainframe/mcp/servers/agent-reach/server.py","env":{}}
   ]
 }

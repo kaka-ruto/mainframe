@@ -36,6 +36,11 @@ await test("bitwarden", async () => {
   const r = await tools.bitwarden.status({});
   return { status: JSON.parse(textOf(r)).status };
 });
+await test("agent-reach", async () => {
+  const r = await tools["agent-reach"].channels({});
+  const parsed = JSON.parse(textOf(r));
+  return { channels: Array.isArray(parsed.channels) ? parsed.channels.length : "unknown" };
+});
 await test("browse", async () => {
   const r = await tools.browse.status({});
   return { connected: r.structuredContent.connected, pairing: r.structuredContent.pairingState };
