@@ -56,11 +56,19 @@ def _browser_read(url):
         return opened
     tab_id = tabs[0]["tab_id"]
     try:
+        waited = _browser_api("/wait_for", {
+            "client": "reach", "tab_id": tab_id,
+            "selector": "[data-testid='primaryColumn']", "timeout_ms": 15000,
+        })
+        _browser_api("/wait_for", {
+            "client": "reach", "tab_id": tab_id,
+            "selector": "[data-testid='tweet']", "timeout_ms": 20000,
+        })
         evaluated = {"ok": False, "error": "no eval attempts"}
         for attempt in range(4):
             evaluated = _browser_api("/eval", {
                 "client": "reach", "tab_id": tab_id,
-                "expression": "new Promise(resolve => setTimeout(() => resolve((document.body && document.body.innerText || '').slice(0, 20000)), 2500))",
+                "expression": "(document.body && document.body.innerText || '').slice(0, 20000)",
                 "timeout_ms": 30000,
             })
             if evaluated.get("ok"):

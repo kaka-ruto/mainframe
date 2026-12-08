@@ -39,7 +39,7 @@ await test("bitwarden", async () => {
 await test("agent-reach-x", async () => {
   const r = await tools["agent-reach"].x_read({ url: "https://x.com/opencode" });
   const parsed = JSON.parse(textOf(r));
-  return { ok: parsed.ok === true, chars: (parsed.value?.text || "").length };
+  return { ok: parsed.ok === true && (parsed.value?.text || "").length > 500, chars: (parsed.value?.text || "").length };
 });
 await test("agent-reach", async () => {
   const r = await tools["agent-reach"].channels({});
