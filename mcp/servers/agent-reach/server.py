@@ -24,6 +24,52 @@ DENY_WORDS = {"add", "login", "logout", "configure", "update", "install", "unins
 
 mcp = MCPServer(name="Agent Reach")
 
+# browser-api fallback: use the user's real Chrome session when Reach needs a
+# dedicated browser login. No credentials are handled here.
+import time
+import urllib.parse
+import urllib.request
+
+BROWSER_API = "http://127.0.0.1:" + os.environ.get("BROWSER_API_PORT", "19999")
+
+
+def _browser_api(path, payload):
+    data = json.dumps(payload).encode()
+    req = urllib.request.Request(
+        BROWSER_API + path, data=data,
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response:
+            return json.loads(response.read())
+    except Exception as exc:
+        return {"ok": False, "error": "browser-api: " + str(exc)}
+
+
+def _browser_read(url):
+    """Read a page through browser-api's real Chrome session, then close the tab."""
+    opened = _browser_api("/tabs", {
+        "client": "reach", "action": "open", "url": url, "timeout_ms": 30000,
+    })
+    tabs = opened.get("tabs") or []
+    if not opened.get("ok") or not tabs:
+        return opened
+    tab_id = tabs[0]["tab_id"]
+    try:
+        evaluated = {"ok": False, "error": "no eval attempts"}
+        for attempt in range(4):
+            evaluated = _browser_api("/eval", {
+                "client": "reach", "tab_id": tab_id,
+                "expression": "new Promise(resolve => setTimeout(() => resolve((document.body && document.body.innerText || '').slice(0, 20000)), 2500))",
+                "timeout_ms": 30000,
+            })
+            if evaluated.get("ok"):
+                break
+            time.sleep(1)
+        text = evaluated.get("value") or ""
+        return {"ok": True, "text": text, "source": "browser-api", "url": url}
+    finally:
+        _browser_api("/tabs", {"client": "reach", "action": "close", "tab_id": tab_id})
 
 def _run(args: list[str], timeout: int = 120) -> str:
     if not args:
@@ -72,6 +118,29 @@ def run(args: list[str]) -> str:
     """Run any read-only Agent Reach command, e.g. ['youtube', 'transcript', '<url>']."""
     return _run(args)
 
+
+@mcp.tool()
+def x_read(url: str) -> str:
+    """Read an x.com URL through the user's real Chrome (no Reach login needed)."""
+    if not url.startswith(("https://x.com/", "https://twitter.com/")):
+        return json.dumps({"ok": False, "error": {"code": "BAD_INPUT", "message": "x.com URL required"}})
+    return json.dumps(_browser_read(url))
+
+
+@mcp.tool()
+def x_profile(username: str) -> str:
+    """Read a public X profile through the user's real Chrome session."""
+    return json.dumps(_browser_read("https://x.com/" + username.lstrip("@")))
+
+
+@mcp.tool()
+def x_search(query: str, limit: int = 5) -> str:
+    """Search X through the user's real Chrome session, then read the result page."""
+    url = "https://x.com/search?q=" + urllib.parse.quote(query) + "&src=typed_query"
+    result = _browser_read(url)
+    if result.get("ok"):
+        result["limit"] = limit
+    return json.dumps(result)
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")

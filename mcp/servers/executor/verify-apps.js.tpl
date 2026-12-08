@@ -36,6 +36,11 @@ await test("bitwarden", async () => {
   const r = await tools.bitwarden.status({});
   return { status: JSON.parse(textOf(r)).status };
 });
+await test("agent-reach-x", async () => {
+  const r = await tools["agent-reach"].x_read({ url: "https://x.com/opencode" });
+  const parsed = JSON.parse(textOf(r));
+  return { ok: parsed.ok === true, chars: (parsed.value?.text || "").length };
+});
 await test("agent-reach", async () => {
   const r = await tools["agent-reach"].channels({});
   const parsed = JSON.parse(textOf(r));
