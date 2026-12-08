@@ -1,4 +1,4 @@
-import { boolean, defineApp, object, query, router, string } from "apps";
+import { boolean, number, defineApp, object, query, router, string } from "apps";
 
 const BASE = "http://127.0.0.1:19999";
 const Out = object({ result: string() });
@@ -41,12 +41,12 @@ export const waitFor = query(
   async (ctx, input) => call(ctx, "/wait_for", { tab_id: input.tab_id, selector: input.selector, text: input.text, client: input.client ?? "default" }),
 );
 export const snapshot = query(
-  { description: "Return a bounded DOM outline with element refs", input: object({ tab_id: string(), client: string().optional() }), output: Out },
-  async (ctx, input) => call(ctx, "/snapshot", { tab_id: input.tab_id, client: input.client ?? "default" }),
+  { description: "Role/name outline with refs and a generation (depth, within, find, interactive)", input: object({ tab_id: string(), client: string().optional(), within: string().optional(), find: string().optional(), depth: number().optional(), interactive: boolean().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/snapshot", { tab_id: input.tab_id, client: input.client ?? "default", within: input.within, find: input.find, depth: input.depth ?? 12, interactive: input.interactive ?? false }),
 );
 export const input = query(
-  { description: "Act on a snapshot ref", input: object({ tab_id: string(), action: string(), ref: string(), value: string().optional(), client: string().optional() }), output: Out },
-  async (ctx, input) => call(ctx, "/input", { tab_id: input.tab_id, action: input.action, ref: input.ref, value: input.value, client: input.client ?? "default" }),
+  { description: "Act on a snapshot ref; pass generation to detect stale refs", input: object({ tab_id: string(), action: string(), ref: string(), value: string().optional(), generation: string().optional(), client: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/input", { tab_id: input.tab_id, action: input.action, ref: input.ref, value: input.value, generation: input.generation, client: input.client ?? "default" }),
 );
 
 export const screenshot = query(
