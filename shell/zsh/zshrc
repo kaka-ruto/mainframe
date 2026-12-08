@@ -18,6 +18,7 @@ fi
 prepend_path /opt/homebrew/bin
 prepend_path /opt/homebrew/sbin
 prepend_path /usr/local/bin
+prepend_path $HOME/.local/bin
 prepend_path $DOTFILES/bin
 prepend_path $HOME/bin
 
