@@ -11,9 +11,11 @@ mainframe/
 ├── mainframe.yml          # Machine config (mode, secrets, references)
 ├── packages.conf          # System packages (brew/apt/dnf)
 ├── runtimes.conf          # Language versions (mise format)
-├── mcp/                   # MCP servers (registry + configs)
+├── mcp/                   # MCP servers (registry + configs, Executor bridges/apps)
 ├── skills/                # AI agent skills
-├── shell/                 # Shell config (zsh, bash)
+├── services/              # Autostart service declarations (one YAML per service)
+├── dns.yml                # Resolver settings applied at boot
+├── apps/                  # Local Executor app sources├── shell/                 # Shell config (zsh, bash)
 ├── git/                   # Git config (gitconfig, gitignore)
 ├── editor/                # Editor config (nvim/astronvim)
 ├── terminal/              # Terminal config (tmux, kitty, alacritty)
@@ -63,6 +65,45 @@ Infisical tokens, provider keys and private-key headers.
 No secret value is committed; if one ever is, rotate it — removing it from
 history does not revoke it.
 
+## Services and DNS autostart
+
+Machine autostart is declarative and fleet-scoped. `services/*.yml` declares
+commands, scope, type, per-OS overrides and ordering; `fleet/dev.yml` picks
+which services apply to each machine via `services.enabled` / `disabled`:
+
+- `macbook` → `executor-bridges` (starts the local Executor stdio bridges at boot)
+- `dev-mf` → `opencode`, `dev-stack`, `dns-persist`
+
+`dns.yml` declares public resolvers for dev-mf's `eth0`. `mf apply dns` applies
+them now and installs `mainframe-dns.service` so they survive a reboot;
+`services/opencode.yml` and `services/dev-stack.yml` are ordered after it.
+
+```sh
+mf services list          # what applies to this machine
+mf services status        # native unit state
+mf apply services         # render, install and activate units
+mf dns status             # current resolver settings
+mf apply dns              # apply dns.yml and install the boot unit
+```
+
+## Executor apps (local, no cloud)
+
+Executor is the MCP gateway for this machine. `mcp/servers/executor/` holds the
+data-driven setup: `apps.json`, `bridges.json`, `verify.json` and the generic
+scripts that bridge local stdio MCPs to HTTP (via `supergateway`) and import
+them as Executor apps. Nothing is stored in Executor Cloud.
+
+```sh
+mcp/servers/executor/bootstrap.sh   # install, bridge, deploy apps, sync agents
+mcp/servers/executor/verify-apps.sh # read-only smoke test of every app
+```
+
+`apps/browser-api/` is a local Executor app exposing the real-browser
+primitives of https://github.com/anywaye/browser-api (tabs, eval, wait_for,
+snapshot, input, screenshot, console, network) to agents through code mode.
+`mcp/servers/agent-reach/` wraps Agent Reach's read-only CLI as MCP tools, with
+`x_read` / `x_profile` / `x_search` falling back to your real Chrome session
+through browser-api — no separate Reach browser and no login needed for reads.
 ## Fleet setup
 
 `mainframe.yml` declares `code_root: ~/code` for every fleet machine, `auth:`
