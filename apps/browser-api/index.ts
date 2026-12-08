@@ -21,8 +21,8 @@ export const fetchPage = query(
   async (ctx, input) => call(ctx, "/fetch", { url: input.url }),
 );
 export const tabsOpen = query(
-  { description: "Open a persistent background tab", input: object({ url: string(), client: string().optional() }), output: Out },
-  async (ctx, input) => call(ctx, "/tabs", { action: "open", url: input.url, client: input.client ?? "default" }),
+  { description: "Open a persistent background tab (profile 'isolated' uses incognito)", input: object({ url: string(), client: string().optional(), profile: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/tabs", { action: "open", url: input.url, client: input.client ?? "default", profile: input.profile }),
 );
 export const tabsList = query(
   { description: "List held tabs", input: object({ client: string().optional() }), output: Out },
@@ -49,4 +49,16 @@ export const input = query(
   async (ctx, input) => call(ctx, "/input", { tab_id: input.tab_id, action: input.action, ref: input.ref, value: input.value, client: input.client ?? "default" }),
 );
 
-export default defineApp({}, { tools: router({ status, fetchPage, tabsOpen, tabsList, tabsClose, evalJs, waitFor, snapshot, input }) });
+export const screenshot = query(
+  { description: "Capture a held tab as base64 PNG/JPEG", input: object({ tab_id: string(), format: string().optional(), client: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/screenshot", { tab_id: input.tab_id, format: input.format ?? "png", client: input.client ?? "default" }),
+);
+export const console = query(
+  { description: "Start, read or stop console capture on a held tab", input: object({ tab_id: string(), action: string(), client: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/console", { tab_id: input.tab_id, action: input.action, client: input.client ?? "default" }),
+);
+export const network = query(
+  { description: "Start, read or stop network event capture on a held tab", input: object({ tab_id: string(), action: string(), client: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/network", { tab_id: input.tab_id, action: input.action, client: input.client ?? "default" }),
+);
+export default defineApp({}, { tools: router({ status, fetchPage, tabsOpen, tabsList, tabsClose, evalJs, waitFor, snapshot, input, screenshot, console, network }) });
