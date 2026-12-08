@@ -26,10 +26,19 @@ mcp = MCPServer(name="Agent Reach")
 
 
 def _run(args: list[str], timeout: int = 120) -> str:
-    if not args or args[0] not in READ_COMMANDS:
+    if not args:
+        return json.dumps({"ok": False, "error": {"code": "BAD_INPUT", "message": "no command given"}})
+    if args[0] in DENY_WORDS or any(word in DENY_WORDS for word in args[1:]):
+        return json.dumps({
+            "ok": False,
+            "error": {
+                "code": "SETUP_REQUIRED",
+                "message": "setup and login commands are not available through MCP",
+                "hint": "Ask the user to run the command in a terminal on this machine, e.g. agent-reach add twitter or agent-reach login twitter. Then retry the read-only tool.",
+            },
+        })
+    if args[0] not in READ_COMMANDS:
         return json.dumps({"ok": False, "error": {"code": "BAD_INPUT", "message": "command not allowed"}})
-    if any(word in DENY_WORDS for word in args[1:]):
-        return json.dumps({"ok": False, "error": {"code": "BAD_INPUT", "message": "write command refused"}})
     try:
         proc = subprocess.run([BIN, *args], capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
