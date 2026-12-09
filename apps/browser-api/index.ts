@@ -21,8 +21,8 @@ export const fetchPage = query(
   async (ctx, input) => call(ctx, "/fetch", { url: input.url }),
 );
 export const tabsOpen = query(
-  { description: "Open a persistent background tab (profile 'isolated' uses incognito)", input: object({ url: string(), client: string().optional(), profile: string().optional() }), output: Out },
-  async (ctx, input) => call(ctx, "/tabs", { action: "open", url: input.url, client: input.client ?? "default", profile: input.profile }),
+  { description: "Open a background tab; profile 'isolated' = incognito, read_only/keep_open set policy", input: object({ url: string(), client: string().optional(), profile: string().optional(), read_only: boolean().optional(), keep_open: boolean().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/tabs", { action: "open", url: input.url, client: input.client ?? "default", profile: input.profile, read_only: input.read_only ?? false, keep_open: input.keep_open ?? false }),
 );
 export const tabsList = query(
   { description: "List held tabs", input: object({ client: string().optional() }), output: Out },
@@ -50,8 +50,8 @@ export const input = query(
 );
 
 export const screenshot = query(
-  { description: "Capture a held tab as base64 PNG/JPEG", input: object({ tab_id: string(), format: string().optional(), client: string().optional() }), output: Out },
-  async (ctx, input) => call(ctx, "/screenshot", { tab_id: input.tab_id, format: input.format ?? "png", client: input.client ?? "default" }),
+  { description: "Capture a tab, element selector, or PDF", input: object({ tab_id: string(), format: string().optional(), selector: string().optional(), pdf: boolean().optional(), client: string().optional() }), output: Out },
+  async (ctx, input) => call(ctx, "/screenshot", { tab_id: input.tab_id, format: input.format ?? "png", selector: input.selector, pdf: input.pdf ?? false, client: input.client ?? "default" }),
 );
 export const console = query(
   { description: "Start, read or stop console capture on a held tab", input: object({ tab_id: string(), action: string(), client: string().optional() }), output: Out },
