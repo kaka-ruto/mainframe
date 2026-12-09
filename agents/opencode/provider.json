@@ -84,6 +84,19 @@
           }
         }
       }
+    },
+    "naive": {
+      "name": "Naive",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.naive.ai/v1",
+        "apiKey": "{file:~/.config/secrets/NAIVE_API_KEY}"
+      },
+      "models": {
+        "naive-n0.5-flash": {
+          "name": "Naive n0.5 Flash"
+        }
+      }
     }
   }
 }
