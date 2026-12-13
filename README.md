@@ -43,6 +43,30 @@ mf init https://github.com/kaka-ruto/mainframe.git
 mf apply
 ```
 
+## Git and GitHub auth
+
+`git/gitconfig` is shared by every machine, so it must stay portable: the
+credential helper is `!gh auth git-credential` (resolved via PATH at runtime),
+never an absolute path. Never run `gh auth setup-git` — it hardcodes this
+machine's `gh` path into the shared file and breaks the other machines. The
+empty `helper =` lines are intentional resets; keep them.
+
+Machine-specific overrides go in `~/.gitconfig.local`, included last. Use a
+URL-scoped section with a leading `helper =` reset:
+
+    [credential "https://github.com"]
+        helper =
+        helper = !/path/to/local/helper
+
+On a new machine:
+
+    mf git setup --dry-run   # show the plan
+    mf git setup             # generate a per-machine SSH key, register it on GitHub, verify SSH + HTTPS
+
+`mf doctor` checks for absolute helper paths, gh auth, the per-machine SSH
+key, known_hosts and GitHub access. `mf doctor --fix` only repairs helper
+values to the portable form.
+
 ## Secrets and OpenCode
 
 Human-visible secrets (web logins) live in Bitwarden. Machine-read secrets live
