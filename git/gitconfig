@@ -199,9 +199,17 @@
 
 # Written by Corey Haines, Bore Collins
 # Scriptified by Gary Bernhardt
+# PORTABILITY: never run gh auth setup-git here or from mf apply — it hardcodes
+# the local gh path into this shared dotfiles file and breaks the other machine.
+# gh is resolved via PATH at runtime; per-machine overrides go in ~/.gitconfig.local.
 [credential "https://github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !gh auth git-credential
+
+# Keep last. A local override must be URL-scoped and begin with "helper ="
+# to clear the shared helper above.
+[include]
+	path = ~/.gitconfig.local
