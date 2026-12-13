@@ -7,10 +7,10 @@
     {"name":"web-search","port":4313,"command":"~/.local/bin/web-search","env":{}},
     {"name":"web-fetch","port":4314,"command":"~/.local/bin/web-fetch","env":{}},
     {"name":"infisical","port":4315,"command":"npx -y @infisical/mcp","env":{
-      "INFISICAL_HOST_URL":"http://localhost:8080",
+      "INFISICAL_HOST_URL":"http://localhost:8090",
       "INFISICAL_TOKEN":"{file:~/.config/secrets/INFISICAL_AGENT_TOKEN}",
       "INFISICAL_AUTH_METHOD":"access-token",
-      "INFISICAL_PROJECT_ID":"{env:INFISICAL_PROJECT_ID}"
+      "INFISICAL_PROJECT_ID":"{file:~/.config/secrets/INFISICAL_PROJECT_ID}"
     }},
     {"name":"bitwarden","port":4316,"command":"~/.local/bin/mcp-wrappers/bitwarden-mcp","env":{}},
     {"name":"browse","port":4317,"command":"~/.local/bin/browse mcp","env":{}},
