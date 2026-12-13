@@ -34,7 +34,7 @@ mainframe/
 
 ```bash
 # Install mf
-curl -fsSL https://get.mainframe.sh | bash
+curl -fsSL https://raw.githubusercontent.com/anywaye/mainframe/master/install.sh | bash
 
 # Clone this config
 mf init https://github.com/kaka-ruto/mainframe.git
