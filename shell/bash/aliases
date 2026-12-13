@@ -185,11 +185,7 @@ alias aws-docker='docker run --rm -ti -v ~/.aws:/root/.aws -v $(pwd):/aws amazon
 
 # Rosetta 2
 alias a='arch --arm64'
-alias abrew='a /usr/local/bin/brew'
-
-# x86 Homebrew
 alias x="arch -x86_64"
-alias xbrew="x /usr/local/bin/brew"
 
 # Lazydocker
 alias lzd='lazydocker'

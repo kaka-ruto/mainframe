@@ -14,10 +14,11 @@ fi
 # Source utils
 [[ -f "$DOTFILES/shell/zsh/utils.zsh" ]] && source "$DOTFILES/shell/zsh/utils.zsh"
 
-# Prepend paths
-prepend_path /opt/homebrew/bin
-prepend_path /opt/homebrew/sbin
+# Prepend paths (prepend_path adds to the front, so list in reverse priority)
+# Native arm64 Homebrew must win over any legacy Intel /usr/local brew.
 prepend_path /usr/local/bin
+prepend_path /opt/homebrew/sbin
+prepend_path /opt/homebrew/bin
 prepend_path $HOME/.local/bin
 prepend_path $DOTFILES/bin
 prepend_path $HOME/bin

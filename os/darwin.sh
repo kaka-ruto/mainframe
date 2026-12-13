@@ -208,3 +208,17 @@ defaults write com.apple.Safari IncludeInternalDebugMenu -bool true
 
 echo "Kill affected applications"
 for app in Safari Finder Dock Mail SystemUIServer; do killall "$app" >/dev/null 2>&1; done
+
+# --- Hex: local voice dictation (arm64, native Homebrew) ---
+# mf's package step only handles brew formulas, so casks live in this
+# macOS-only hook (sourced by `mf apply macos-defaults`).
+if [ "$(uname -m)" = "arm64" ] && [ -x /opt/homebrew/bin/brew ]; then
+  echo "Hex: ensuring anomalyco/tap cask..."
+  /opt/homebrew/bin/brew tap anomalyco/tap >/dev/null 2>&1 || true
+  /opt/homebrew/bin/brew trust anomalyco/tap >/dev/null 2>&1 || true
+  if [ -d /Applications/Hex.app ]; then
+    /opt/homebrew/bin/brew upgrade --cask hex >/dev/null 2>&1 || true
+  else
+    /opt/homebrew/bin/brew install --cask anomalyco/tap/hex >/dev/null 2>&1 || true
+  fi
+fi
