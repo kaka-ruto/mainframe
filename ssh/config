@@ -1,4 +1,6 @@
 # SSH configuration
+# Machine-local managed blocks from mf git setup (safe to include when absent).
+Include config.mainframe
 # Identity files are managed by mainframe (fetched from password manager)
 
 Host *
