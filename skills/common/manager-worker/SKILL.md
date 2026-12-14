@@ -22,7 +22,7 @@ description: Manager delegates work to one or more workers. The manager understa
 
 ## Session lifecycle (works today)
 
-- **New task, no relevant context → `tools.opencode.session.create({ title, directory, agent?, model?, prompt? })`.** The directory must already exist; each worker gets its own worktree directory. Prefer the built-in subagent tool for ordinary in-session delegation; use sessions for explicitly requested cross-session work.
+- **New task, no relevant context → `tools.opencode.session.create({ title, directory, agent?, model?, prompt? })`.** The directory must already exist; each worker gets its own worktree directory. Manager-worker work uses independent sessions (`create` / `prompt` / `fork`), never subagents or child sessions.
 - **Relevant follow-up, correction or answer → `tools.opencode.session.prompt({ sessionID, text, queue? })` into the same session.** This preserves the worker's gathered context and the branch. `queue: true` waits for the session's current work to finish.
 - **Do not blindly reuse sessions.** Prompt into an existing session only when its history is relevant to the follow-up. Otherwise create a new session or fork.
 - **Parallel work that must reuse a session's history → fork.** `tools.opencode` has **no fork tool**. Use the HTTP API (or the UI's `/fork` → "Full session"):
