@@ -25,3 +25,20 @@ mcp/servers/executor/verify-apps.sh  # read-only smoke test of every app
 
 Per-machine control: disable `executor` in `fleet/*.yml`, or use an Executor
 scoped connection URL to exclude apps such as Browse on machines without a browser.
+
+## Reboot persistence
+
+`services/executor.yml` calls `executor service start` (the CLI's idempotent
+background-server command) as a user service; `services/executor-bridges.yml`
+starts the bridges after it. Both are enabled for `dev-mf` in `fleet/dev.yml`.
+`mf apply services` installs the native
+units (systemd user units on Linux, a LaunchAgent on macOS).
+
+```sh
+mcp/servers/executor/persist.sh   # apply units, ensure lingering, show status
+```
+
+No secrets are in these declarations: bridge credentials stay behind
+`{file:...}` / `{env:...}` refs in `bridges.json`. On Linux the local user
+must have lingering enabled so the user manager starts at boot; `persist.sh`
+does that idempotently when systemd is present.

@@ -1,0 +1,9 @@
+# Ensure the local Executor background server (MCP app runtime on 127.0.0.1:4312).
+# The CLI owns that detached server; `executor service start` is idempotent and
+# confirms an already-running instance. Credentials stay behind {file:...} refs
+# in mcp/servers/executor/bridges.json, never in this declaration.
+description: Local Executor service
+command: ~/.local/bin/executor service start
+type: oneshot
+scope: user
+enabled: false
