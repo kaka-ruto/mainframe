@@ -4,4 +4,6 @@ description: Local Executor MCP bridges
 command: ~/code/kaka-ruto/mainframe/mcp/servers/executor/bridges.sh
 type: oneshot
 scope: user
+after: [executor.service]
+wants: [executor.service]
 enabled: false
