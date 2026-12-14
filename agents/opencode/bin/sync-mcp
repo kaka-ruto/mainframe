@@ -24,6 +24,7 @@ Use: agents/opencode/bin/sync-mcp [--check]
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -53,6 +54,22 @@ def enabled_servers():
     """Ask mf for the registry servers enabled on this fleet machine."""
     out = subprocess.check_output(["mf", "mcp", "enabled"], text=True)
     return set(json.loads(out))
+
+
+def resolve_command(name):
+    """Resolve a bare command to an absolute path for the desktop app.
+
+    GUI-launched OpenCode does not inherit the shell PATH, so a command that
+    works in a terminal (or lives in ~/.local/bin) can fail with
+    ChildProcess.spawn NotFound. Prefer PATH, then ~/.local/bin.
+    """
+    found = shutil.which(name)
+    if found:
+        return found
+    local = Path.home() / ".local" / "bin" / name
+    if local.exists():
+        return str(local)
+    return name
 
 
 def expand_refs(value):
@@ -154,7 +171,7 @@ def convert(spec):
         command = [command, *spec.get("args", [])]
     entry = {
         "type": "local",
-        "command": [localize(c) for c in command],
+        "command": [resolve_command(localize(c)) if i == 0 else localize(c) for i, c in enumerate(command)],
         "cwd": str(Path.home()),
     }
     env = spec.get("env") or {}
