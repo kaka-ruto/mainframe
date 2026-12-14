@@ -26,6 +26,10 @@
       "url": "http://127.0.0.1:4315/mcp"
     },
     {
+      "name": "Infisical Prod",
+      "url": "http://127.0.0.1:4322/mcp"
+    },
+    {
       "name": "Bitwarden",
       "url": "http://127.0.0.1:4316/mcp"
     },

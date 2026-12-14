@@ -19,12 +19,13 @@
     {
       "name": "infisical",
       "port": 4315,
-      "command": "npx -y @infisical/mcp",
+      "command": "npx -y @infisical/mcp@0.1.0",
       "env": {
         "INFISICAL_HOST_URL": "http://localhost:8090",
         "INFISICAL_TOKEN": "{file:~/.config/secrets/INFISICAL_AGENT_TOKEN}",
         "INFISICAL_AUTH_METHOD": "access-token",
-        "INFISICAL_PROJECT_ID": "{file:~/.config/secrets/INFISICAL_PROJECT_ID}"
+        "INFISICAL_PROJECT_ID": "{file:~/.config/secrets/INFISICAL_PROJECT_ID}",
+        "INFISICAL_ENABLED_TOOLS": "list-projects,list-secrets,get-secret,list-folders"
       }
     },
     {
@@ -62,6 +63,18 @@
       "env": {
         "ARGOCD_BASE_URL": "https://argo.anywaye.com",
         "ARGOCD_API_TOKEN": "{file:~/.config/secrets/ARGOCD_WRITER_API_TOKEN}"
+      }
+    },
+    {
+      "name": "infisical-prod",
+      "port": 4322,
+      "command": "npx -y @infisical/mcp@0.1.0",
+      "env": {
+        "INFISICAL_HOST_URL": "https://vault.anywaye.com",
+        "INFISICAL_AUTH_METHOD": "universal-auth",
+        "INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": "{file:~/.config/secrets/INFISICAL_PROD_CLIENT_ID}",
+        "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": "{file:~/.config/secrets/INFISICAL_PROD_CLIENT_SECRET}",
+        "INFISICAL_ENABLED_TOOLS": "list-projects,list-secrets,get-secret,list-folders"
       }
     }
   ],

@@ -69,6 +69,17 @@
       "install": "mcp/servers/infisical/install.sh",
       "config": "mcp/servers/infisical/config.json"
     },
+    "infisical-prod": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Prod Infisical at https://vault.anywaye.com (read-only tools, scoped machine identity, project agent-vault)",
+      "secrets": [
+        "infisical-prod-client-id",
+        "infisical-prod-client-secret"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-infisical-prod.json"
+    },
     "executor": {
       "type": "stdio",
       "enabled": true,
