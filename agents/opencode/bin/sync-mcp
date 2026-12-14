@@ -50,8 +50,8 @@ def expand_refs(value):
     Expand them at sync time so each machine gets its own absolute path while
     the shared config keeps the portable {file:~/...} spelling.
     """
-    if isinstance(value, str) and value.startswith("{file:~/"):
-        return "{file:" + str(Path.home() / value[len("{file:~/"):])
+    if isinstance(value, str) and "{file:~/" in value:
+        return value.replace("{file:~/", "{file:" + str(Path.home()) + "/")
     if isinstance(value, dict):
         return {k: expand_refs(v) for k, v in value.items()}
     if isinstance(value, list):
