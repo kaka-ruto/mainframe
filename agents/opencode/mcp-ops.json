@@ -4,7 +4,6 @@
       "ops": {
         "type": "remote",
         "url": "https://ops.anywaye.com/mcp",
-        "protocol": "2025-03-26",
         "headers": {
           "Authorization": "Bearer {file:~/.config/secrets/OPS_AGENT_TOKEN}"
         }

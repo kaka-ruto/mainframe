@@ -44,6 +44,21 @@ def enabled_servers():
     return set(json.loads(out))
 
 
+def expand_refs(value):
+    """OpenCode does not expand ~ inside {file:...} references in remote headers.
+
+    Expand them at sync time so each machine gets its own absolute path while
+    the shared config keeps the portable {file:~/...} spelling.
+    """
+    if isinstance(value, str) and value.startswith("{file:~/"):
+        return "{file:" + str(Path.home() / value[len("{file:~/"):])
+    if isinstance(value, dict):
+        return {k: expand_refs(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [expand_refs(v) for v in value]
+    return value
+
+
 def convert(spec):
     kind = spec.get("type", "stdio")
     if kind == "http":
@@ -118,6 +133,7 @@ def main():
         extra = json.loads(extra_path.read_text()).get("mcp", {}).get("servers", {})
         extra_owned = OWNED | {"environment", "cwd"}
         for name, spec in extra.items():
+            spec = expand_refs(spec)
             local = {k: v for k, v in current.get(name, {}).items() if k not in extra_owned}
             merged[name] = {**spec, **local}
             if enabled is not None:
