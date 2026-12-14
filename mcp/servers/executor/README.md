@@ -42,3 +42,11 @@ No secrets are in these declarations: bridge credentials stay behind
 `{file:...}` / `{env:...}` refs in `bridges.json`. On Linux the local user
 must have lingering enabled so the user manager starts at boot; `persist.sh`
 does that idempotently when systemd is present.
+
+
+## Bare `executor` on every machine
+
+`mcp/servers/executor/ensure-path.sh` installs a `/usr/local/bin/executor`
+wrapper so the CLI resolves in a minimal environment (desktop app, SSH without
+a profile, cron, scripts) regardless of where npm/mise put it. Run it after
+upgrading the CLI; `bootstrap.sh` does it automatically.

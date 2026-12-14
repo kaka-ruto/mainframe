@@ -5,6 +5,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 
 if ! command -v executor >/dev/null 2>&1; then "$HERE/install.sh"; fi
+"$HERE/ensure-path.sh"
 if ! curl -fsS http://127.0.0.1:4312/ >/dev/null 2>&1; then
   echo "Starting local Executor service..."
   executor serve >/dev/null 2>&1 &
