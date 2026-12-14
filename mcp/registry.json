@@ -87,6 +87,16 @@
       "install": "",
       "config": "agents/opencode/mcp-argo.json"
     },
+    "argo-writer": {
+      "type": "stdio",
+      "enabled": false,
+      "description": "Opt-in Argo CD WRITE profile (argocd-mcp@0.9.0, opencode-agent token scoped to default project); disabled by default",
+      "secrets": [
+        "argo-writer-api-token"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-argo-writer.json"
+    },
     "ops": {
       "type": "http",
       "enabled": true,

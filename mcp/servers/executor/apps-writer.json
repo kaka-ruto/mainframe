@@ -1,0 +1,9 @@
+{
+  "_about": "DATA: opt-in Executor app for the Argo CD write profile. URL only; its index.ts template wraps EVERY tool with approval, and it is deliberately not listed in apps.json (deploy-apps.sh must not deploy the default, un-gated variant).",
+  "apps": [
+    {
+      "name": "Argo CD Writer",
+      "url": "http://127.0.0.1:4321/mcp"
+    }
+  ]
+}
