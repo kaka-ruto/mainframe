@@ -12,12 +12,18 @@ in the config with "disabled": true so they never connect. Everything else in th
 file is preserved. Other local OpenCode settings (cwd, pool, environment,
 timeout, headers, oauth) survive the sync, as do servers not owned by mainframe.
 
+Before writing (and in --check), validate the merged result: remote servers must
+use a supported protocol and every {file:...} in headers must be an absolute
+path. OpenCode silently skips servers that fail either check, so a bad config
+is rejected here instead of being written and ignored.
+
 Use: agents/opencode/bin/sync-mcp [--check]
-  --check  print the diff instead of writing (exit 1 if it would change)
+  --check  validate and print the diff instead of writing (exit 1 if invalid or changed)
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -36,6 +42,11 @@ TARGETS = list(dict.fromkeys([TARGET, TARGET.with_suffix(".jsonc")]))
 # Fields the source owns; every other key on an existing server is a local
 # OpenCode setting and survives the merge.
 OWNED = {"type", "command", "url", "args", "env", "disabled", "protocol"}
+
+# OpenCode V2 only accepts these protocol modes for remote MCP servers. An MCP
+# version string here (e.g. "2025-03-26") makes it skip the server silently.
+VALID_REMOTE_PROTOCOLS = {"auto", "legacy"}
+FILE_REF = re.compile(r"\{file:([^{}]*)\}")
 
 
 def enabled_servers():
@@ -57,6 +68,70 @@ def expand_refs(value):
     if isinstance(value, list):
         return [expand_refs(v) for v in value]
     return value
+
+
+def validate_servers(servers):
+    """Return a list of errors in the final OpenCode MCP server entries.
+
+    Validate what OpenCode will actually consume (after conversion and
+    expand_refs) so a bad config is rejected before it is written. Every
+    message is prefixed with the offending server name.
+    """
+    errors = []
+    for name, entry in servers.items():
+        if not isinstance(entry, dict):
+            errors.append(
+                f"{name}: server entry must be an object, got {type(entry).__name__}"
+            )
+            continue
+
+        kind = entry.get("type")
+        if kind not in ("local", "remote"):
+            errors.append(
+                f"{name}: unsupported type {kind!r} (expected 'local' or 'remote')"
+            )
+            continue
+
+        if kind == "remote":
+            url = entry.get("url")
+            if not isinstance(url, str) or not url.strip():
+                errors.append(f"{name}: remote server needs a non-empty 'url'")
+            protocol = entry.get("protocol")
+            if protocol is not None and protocol not in VALID_REMOTE_PROTOCOLS:
+                errors.append(
+                    f"{name}: invalid protocol {protocol!r} on remote server "
+                    "(expected 'auto' or 'legacy'; an MCP version here makes "
+                    "OpenCode silently skip the server)"
+                )
+        else:
+            command = entry.get("command")
+            if isinstance(command, str):
+                command = [command]
+            if (
+                not isinstance(command, list)
+                or not command
+                or not all(isinstance(c, str) and c for c in command)
+            ):
+                errors.append(f"{name}: local server needs a non-empty 'command' list")
+
+        headers = entry.get("headers")
+        if headers is None:
+            continue
+        if not isinstance(headers, dict):
+            errors.append(f"{name}: 'headers' must be an object")
+            continue
+        for header, value in headers.items():
+            if not isinstance(value, str):
+                errors.append(f"{name}: header {header!r} must be a string")
+                continue
+            for path in FILE_REF.findall(value):
+                if not os.path.isabs(path):
+                    errors.append(
+                        f"{name}: header {header!r} has a non-absolute "
+                        f"{{file:...}} path {path!r} (OpenCode does not expand "
+                        "~ in headers; run sync-mcp to expand it)"
+                    )
+    return errors
 
 
 def convert(spec):
@@ -138,6 +213,13 @@ def main():
             merged[name] = {**spec, **local}
             if enabled is not None:
                 merged[name]["disabled"] = name not in enabled
+
+    errors = validate_servers(merged)
+    if errors:
+        print("mcp-sync-opencode: refusing to write invalid MCP config:", file=sys.stderr)
+        for error in errors:
+            print(f"  {error}", file=sys.stderr)
+        return 1
 
     updated = dict(existing)
     mcp = dict(existing.get("mcp", {}))
