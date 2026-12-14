@@ -131,7 +131,7 @@ def main():
     # OpenCode-only servers, such as Infisical, whose credentials are file refs.
     for extra_path in EXTRAS:
         extra = json.loads(extra_path.read_text()).get("mcp", {}).get("servers", {})
-        extra_owned = OWNED | {"environment", "cwd"}
+        extra_owned = OWNED | {"environment", "cwd", "headers"}
         for name, spec in extra.items():
             spec = expand_refs(spec)
             local = {k: v for k, v in current.get(name, {}).items() if k not in extra_owned}
