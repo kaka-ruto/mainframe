@@ -54,6 +54,15 @@
         "ARGOCD_API_TOKEN": "{file:~/.config/secrets/ARGOCD_API_TOKEN}",
         "MCP_READ_ONLY": "true"
       }
+    },
+    {
+      "name": "argo-writer",
+      "port": 4321,
+      "command": "npx -y argocd-mcp@0.9.0 stdio",
+      "env": {
+        "ARGOCD_BASE_URL": "https://argo.anywaye.com",
+        "ARGOCD_API_TOKEN": "{file:~/.config/secrets/ARGOCD_WRITER_API_TOKEN}"
+      }
     }
   ],
   "httpBridges": [

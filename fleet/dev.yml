@@ -9,6 +9,8 @@ machines:
     host: local
     os: macos
     mode: dev
+    mcp:
+      disabled: [argo-writer]
     services:
       enabled: [executor-bridges]
     sandboxes:
@@ -19,7 +21,7 @@ machines:
     mode: dev
     ssh_key: ssh-key-dev-mf
     mcp:
-      disabled: [browse, bitwarden]
+      disabled: [browse, bitwarden, argo-writer]
     services:
       enabled: [opencode, dev-stack, dns-persist, executor, executor-bridges]
     sandboxes:
