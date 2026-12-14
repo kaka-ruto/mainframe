@@ -76,6 +76,16 @@
       "secrets": [],
       "install": "mcp/servers/executor/install.sh",
       "config": "mcp/servers/executor/config.json"
+    },
+    "ops": {
+      "type": "http",
+      "enabled": true,
+      "description": "Prod ops gateway (read-only MCP with reversible remediation)",
+      "secrets": [
+        "ops-agent-token"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-ops.json"
     }
   },
   "version": 1

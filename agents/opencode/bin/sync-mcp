@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = REPO / "mcp" / "config.json"
-EXTRA = REPO / "agents" / "opencode" / "mcp-infisical.json"
+EXTRAS = sorted((REPO / "agents" / "opencode").glob("mcp-*.json"))
 TARGET = Path(
     os.environ.get(
         "OPENCODE_CONFIG", os.path.expanduser("~/.config/opencode/opencode.json")
@@ -114,8 +114,8 @@ def main():
             merged[name] = spec
 
     # OpenCode-only servers, such as Infisical, whose credentials are file refs.
-    if EXTRA.exists():
-        extra = json.loads(EXTRA.read_text()).get("mcp", {}).get("servers", {})
+    for extra_path in EXTRAS:
+        extra = json.loads(extra_path.read_text()).get("mcp", {}).get("servers", {})
         extra_owned = OWNED | {"environment", "cwd"}
         for name, spec in extra.items():
             local = {k: v for k, v in current.get(name, {}).items() if k not in extra_owned}
