@@ -40,6 +40,10 @@
     {
       "name": "Ops",
       "url": "http://127.0.0.1:4319/mcp"
+    },
+    {
+      "name": "Argo CD",
+      "url": "http://127.0.0.1:4320/mcp"
     }
   ]
 }

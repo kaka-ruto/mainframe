@@ -1,0 +1,15 @@
+{
+  "mcp": {
+    "servers": {
+      "argo": {
+        "type": "local",
+        "command": ["npx", "-y", "argocd-mcp@latest", "stdio"],
+        "environment": {
+          "ARGOCD_BASE_URL": "https://argo.anywaye.com",
+          "ARGOCD_API_TOKEN": "{file:~/.config/secrets/ARGOCD_API_TOKEN}",
+          "MCP_READ_ONLY": "true"
+        }
+      }
+    }
+  }
+}

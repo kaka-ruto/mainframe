@@ -77,6 +77,16 @@
       "install": "mcp/servers/executor/install.sh",
       "config": "mcp/servers/executor/config.json"
     },
+    "argo": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Argo CD MCP server (argoproj-labs/mcp-for-argocd, Apache-2.0; read-only mode) via a scoped Argo API token",
+      "secrets": [
+        "argo-api-token"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-argo.json"
+    },
     "ops": {
       "type": "http",
       "enabled": true,

@@ -44,6 +44,16 @@
       "port": 4318,
       "command": "python3 ~/code/kaka-ruto/mainframe/mcp/servers/agent-reach/server.py",
       "env": {}
+    },
+    {
+      "name": "argo",
+      "port": 4320,
+      "command": "npx -y argocd-mcp@latest stdio",
+      "env": {
+        "ARGOCD_BASE_URL": "https://argo.anywaye.com",
+        "ARGOCD_API_TOKEN": "{file:~/.config/secrets/ARGOCD_API_TOKEN}",
+        "MCP_READ_ONLY": "true"
+      }
     }
   ],
   "httpBridges": [
