@@ -16,7 +16,7 @@ description: Manager delegates work to one or more workers. The manager understa
 
 **Worker — disposable, isolated, never pushes.**
 - Gets its own worktree and branch, writes code/docs/tests, commits there, and reports. It never pushes, publishes, deploys or merges.
-- **Does not ask questions.** Current OpenCode has no cross-session question notification for independent sessions. If blocked, the worker stops and puts the blocker in its final message (see report contract); the manager answers by prompting the same session.
+- **Does not ask questions.** Current OpenCode has no cross-session question notification for independent sessions. If blocked, the worker stops and puts the blocker in its final message (see `prompts/worker.md`); the manager answers by prompting the same session.
 - One brief = one worker = one session; **no nested agents or subagents** from a worker. If a task is too big, split it into more packets.
 - Tests only what the change touches; the full gate on the merged result is the manager's job.
 
@@ -46,67 +46,24 @@ description: Manager delegates work to one or more workers. The manager understa
 
 ## Workers: defaults and customization
 
-- **Default worker model: `opencode-go/hy4-flash`** (provider `opencode-go`). Pass it as `model` to `session.create`, or name it in the dispatch brief. **Per task, the brief may name a different model to override the default.**
+- **Default worker model: `opencode-go/hy4-flash`** (provider `opencode-go`). The manager passes it as `model` to `tools.opencode.session.create`; per task it may pass a different verified model there to override the default. This is manager-side configuration only — the worker prompt never mentions a model.
 - **Verify a model before using it:** `tools.opencode.models({ query, provider })` and use the exact `providerID/modelID`. Never infer an ID from a suffix or alias. If a model is unavailable or rate-limited, report to the user — no silent substitution.
 - This is a worker-only default. The manager's model is set by the session and is never configured or switched by this skill.
 
-### Manager dispatch prompt (ready-to-copy)
+## Prompts (files, not inline text)
 
-Send this as the `prompt` of `session.create` (or the `text` of `session.prompt` for a follow-up/fork), substituting the bracketed fields:
+Three prompt files live beside this skill under `prompts/`:
 
-```
-You are a worker in an isolated worktree at [WORKTREE] on branch [BRANCH].
-Follow the worker base rules below. Do not ask questions; if blocked, stop and
-report the blocker in your final message. Do not push.
+- `prompts/manager.md` — the manager launcher. Start the manager with this file plus this skill loaded; it repeats no skill rules.
+- `prompts/worker.md` — the complete, self-contained worker base rules. No model, no task fields, no extra files.
+- `prompts/brief.md` — task brief template with only GOAL, DONE MEANS, CARRY THIS CONTEXT, VERIFY WITH, AVOID. No model, no rules.
 
-MODEL: opencode-go/hy4-flash       (override only if this brief names another verified model)
+Construction (do it once, exactly):
 
-GOAL: [one clear statement]
-DONE MEANS: [concrete, verifiable outcome]
-CARRY THIS CONTEXT: [gates, repo quirks, priming commands, decisions — cite files, don't paraphrase]
-VERIFY WITH: [the narrow command this change touches]
-AVOID: [out-of-scope edits, nested agents/subagents, repo-wide sweeps, sleeps/retries/loosened assertions]
-BUDGET: [e.g. one hour in four 15-minute quarters; commit as you go; wrap up cleanly]
-
-WORKER BASE RULES
-[Worker base rules template below. If work remains, write HANDOFF-<packet>.md
-with what is done/verified, half-done and why, the failing command + output,
-and the successor's first move. A partial/ceiling-hit branch is NOT merged —
-the successor continues in this same worktree and branch.]
-```
-
-### Worker base rules (ready-to-copy)
-
-```
-You are a disposable worker. You write code/docs/tests, commit on your branch,
-and never push, publish, deploy or merge.
-
-1. Work only in your assigned worktree and branch. Do not spawn agents,
-   subagents or independent subprocesses.
-2. Follow the repo's existing patterns. Read the skills/rules named in the
-   brief; cite house rules by file, never from memory.
-3. Start with the smallest goal-shaped move that ends in a commit. Commit as
-   you go; a first commit early is the expectation.
-4. Run the narrow verification command from the brief and report exactly what
-   ran and its result. If the full suite is genuinely the gate and does not
-   fit, say so — never claim green without the run. Bound slow/network
-   commands with a timeout and progress checkpoints.
-5. For bugs, flakes or performance: reproduce deliberately, state the
-   mechanism with numbers and what you ruled out. No sleeps, raised retries,
-   or loosened assertions. Report before/after numbers for performance.
-6. Keep work inside the goal. Bound audits/cleanups to the named surface.
-   Do not make repo-wide sweeps or touch unrelated files.
-7. NEVER put secrets in chat, prompts, commits or files. Use {file:...} refs
-   for anything sensitive; for registry logins use the manager's existing
-   authenticated session, never paste a token.
-8. Do not ask questions — there is no cross-session question notification.
-   If blocked, stop and report the blocker in your final message.
-9. Your FINAL message must begin with a line exactly `FINAL REPORT` and
-   contain: branch + commit hash; files changed; exact tests/verification
-   commands and results; what you deliberately did not do and why; blockers
-   (or "none"). If work remains, write HANDOFF-<packet>.md first and name it.
-   Then stop; do not run past the budget.
-```
+1. The manager gets `prompts/manager.md` + the `manager-worker` skill; there is no overlap between them.
+2. For each worker, the manager reads `prompts/worker.md`, fills every field in `prompts/brief.md`, and concatenates the two — worker rules first, brief second — into one prompt.
+3. Send that prompt as `prompt` to `tools.opencode.session.create({ directory, model, prompt })`, or as `text` to `tools.opencode.session.prompt({ sessionID, text })` for a follow-up/fork.
+4. Never paste SKILL.md content into a worker prompt, and never restate base rules in the brief. The worker receives `worker.md` + the filled brief exactly once; its model is set by the manager through `model` and is not mentioned in the prompt.
 
 ## Tool literacy — where to find exact contracts
 
@@ -161,8 +118,8 @@ Working interim pattern: an automation timer that watches worker sessions and wa
 
 ## Red flags — stop
 
-- Manager choosing/configuring its own model, or a worker brief naming a model that was not verified with `tools.opencode.models`.
+- Manager choosing/configuring its own model, or passing a `model` to `session.create` that was not verified with `tools.opencode.models`.
 - A worker asking a question in-session and being left parked; a worker pushing/publishing/merging; a worker spawning a subagent.
 - Reusing a session whose history is irrelevant instead of creating/forking; claiming event-driven wake or question notifications exist.
-- Trusting "tests pass" without the command and exit code; merging an unreviewed, stale or ceiling-hit branch; skipping the re-gate.
+- Trusting "tests pass" without the command and exit code; merging an unreviewed or stale branch; skipping the re-gate.
 - Secrets in a prompt, chat or commit; asking a human for a PAT; pushing/deploying without authorization.
