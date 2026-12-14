@@ -39,6 +39,7 @@ provided.
 ## Worktrees
 
 - `tools.opencode.worktree_create({ name }) -> { directory }`, `tools.opencode.worktree_list()`, `tools.opencode.worktree_remove({ directory, force? })`. One worktree per worker; remove each one when its work merges or is abandoned (never `force` without the user's explicit confirmation). Space is finite: caches and build output, not just checkouts, fill a disk.
+- **`worktree_create` leaves the new worktree on a detached HEAD.** Before dispatch, the manager (not the worker) must create and check out a named branch there: `git -C <worktree_dir> checkout -b improve/<packet>`. The worker then commits on that branch. Never dispatch a worker into a detached-HEAD worktree.
 
 ## Worker model (manager-side configuration)
 
@@ -49,7 +50,7 @@ provided.
 
 1. Read `prompts/worker.md` (the complete, self-contained worker base rules) and fill every field in `prompts/brief.md` (GOAL, DONE MEANS, CARRY THIS CONTEXT, VERIFY WITH, AVOID).
 2. Concatenate them once — worker rules first, brief second — into a single prompt.
-3. Send it as `prompt` to `tools.opencode.session.create({ directory, model, prompt })`, or as `text` to `tools.opencode.session.prompt({ sessionID, text })` for a follow-up/fork.
+3. Send it as `prompt` to `tools.opencode.session.create({ directory, model, prompt })`, or as `text` to `tools.opencode.session.prompt({ sessionID, text })` for a follow-up/fork; dispatch only after the named branch is checked out in that worktree (see Worktrees).
 4. Never paste skill/index content into a worker prompt, and never restate base rules in the brief. The worker receives `worker.md` + the filled brief exactly once.
 
 ## Tool literacy — where to find exact contracts
