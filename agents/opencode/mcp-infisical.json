@@ -3,7 +3,7 @@
     "servers": {
       "infisical": {
         "type": "local",
-        "command": ["npx", "-y", "@infisical/mcp@0.1.0"],
+        "command": ["infisical-mcp"],
         "environment": {
           "INFISICAL_HOST_URL": "http://localhost:8090",
           "INFISICAL_TOKEN": "{file:~/.config/secrets/INFISICAL_AGENT_TOKEN}",

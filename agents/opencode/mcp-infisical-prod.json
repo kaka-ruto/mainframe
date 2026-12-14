@@ -3,7 +3,7 @@
     "servers": {
       "infisical-prod": {
         "type": "local",
-        "command": ["npx", "-y", "@infisical/mcp@0.1.0"],
+        "command": ["infisical-mcp"],
         "environment": {
           "INFISICAL_HOST_URL": "https://vault.anywaye.com",
           "INFISICAL_AUTH_METHOD": "universal-auth",

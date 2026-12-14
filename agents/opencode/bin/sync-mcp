@@ -72,6 +72,35 @@ def resolve_command(name):
     return name
 
 
+def localize(value):
+    """Expand a leading ~/ in a config value to this machine's home."""
+    if isinstance(value, str) and value.startswith("~/"):
+        return str(Path.home() / value[2:])
+    return value
+
+
+def resolve_extra_command(spec):
+    """Resolve the first command token of a local extra for GUI-launched OpenCode.
+
+    Extras are already in V2 shape; only the executable needs an absolute path.
+    Other tokens (flags, package names) stay exactly as written.
+    """
+    if not isinstance(spec, dict) or spec.get("type") != "local":
+        return spec
+    command = spec.get("command") or []
+    if isinstance(command, str):
+        command = [command]
+    if not command or not all(isinstance(c, str) and c for c in command):
+        return spec
+    return {
+        **spec,
+        "command": [
+            resolve_command(localize(c)) if i == 0 else localize(c)
+            for i, c in enumerate(command)
+        ],
+    }
+
+
 def expand_refs(value):
     """OpenCode does not expand ~ inside {file:...} references in remote headers.
 
@@ -161,11 +190,6 @@ def convert(spec):
     if kind not in ("stdio", "local"):
         raise ValueError(f"unknown MCP server type: {kind}")
 
-    def localize(value):
-        if isinstance(value, str) and value.startswith("~/"):
-            return str(Path.home() / value[2:])
-        return value
-
     command = spec.get("command") or []
     if isinstance(command, str):
         command = [command, *spec.get("args", [])]
@@ -225,7 +249,7 @@ def main():
         extra = json.loads(extra_path.read_text()).get("mcp", {}).get("servers", {})
         extra_owned = OWNED | {"environment", "cwd", "headers"}
         for name, spec in extra.items():
-            spec = expand_refs(spec)
+            spec = resolve_extra_command(expand_refs(spec))
             local = {k: v for k, v in current.get(name, {}).items() if k not in extra_owned}
             merged[name] = {**spec, **local}
             if enabled is not None:

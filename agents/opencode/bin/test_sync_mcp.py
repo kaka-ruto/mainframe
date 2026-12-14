@@ -176,11 +176,22 @@ class ValidationTests(unittest.TestCase):
         }
         self.assertEqual(sync_mcp.validate_servers(servers), [])
 
+    def test_resolve_extra_command_localizes_remaining_tokens(self):
+        with mock.patch.object(
+            sync_mcp, "resolve_command", return_value="/opt/bin/infisical-mcp"
+        ):
+            spec = sync_mcp.resolve_extra_command(
+                {"type": "local", "command": ["infisical-mcp", "~/config.json"]}
+            )
+        self.assertEqual(
+            spec["command"], ["/opt/bin/infisical-mcp", HOME + "/config.json"]
+        )
+
 
 class CheckModeTests(unittest.TestCase):
     """Wire-up tests: main() must validate in --check before writing."""
 
-    def run_sync(self, source_servers, extra_servers=None, sync_first=False, expand=None):
+    def run_sync(self, source_servers, extra_servers=None, sync_first=False, expand=None, resolve=None, capture=None):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             source = root / "mcp" / "config.json"
@@ -215,12 +226,20 @@ class CheckModeTests(unittest.TestCase):
                     expand_ctx = mock.patch.object(
                         sync_mcp, "expand_refs", side_effect=expand
                     )
-                with expand_ctx:
+                if resolve is None:
+                    resolve_ctx = contextlib.nullcontext()
+                else:
+                    resolve_ctx = mock.patch.object(
+                        sync_mcp, "resolve_command", side_effect=resolve
+                    )
+                with expand_ctx, resolve_ctx:
                     if sync_first:
                         with mock.patch("sys.argv", ["sync-mcp"]):
                             sync_mcp.main()
                     with mock.patch("sys.argv", ["sync-mcp", "--check"]):
                         rc = sync_mcp.main()
+            if capture is not None:
+                capture.append(json.loads(target.read_text()))
             return rc, stdout.getvalue(), stderr.getvalue(), targets
 
     def test_check_rejects_bad_protocol_before_writing(self):
@@ -271,6 +290,52 @@ class CheckModeTests(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertIn("in sync", out)
         self.assertNotIn("refusing to write", err)
+
+    def test_extras_bare_command_resolved(self):
+        extra = {
+            "infisical": {
+                "type": "local",
+                "command": ["infisical-mcp"],
+                "environment": {"INFISICAL_HOST_URL": "http://localhost:8090"},
+            }
+        }
+        captured = []
+        rc, _out, err, _targets = self.run_sync(
+            {}, extra, sync_first=True, resolve=lambda name: "/opt/bin/" + name,
+            capture=captured,
+        )
+        self.assertEqual(rc, 0, err)
+        written = captured[0]
+        self.assertEqual(
+            written["mcp"]["servers"]["infisical"]["command"],
+            ["/opt/bin/infisical-mcp"],
+        )
+
+    def test_extras_npx_command_first_token_resolved(self):
+        extra = {
+            "npx-extra": {
+                "type": "local",
+                "command": ["npx", "-y", "@infisical/mcp@0.1.0"],
+            }
+        }
+        calls = []
+
+        def resolve(name):
+            calls.append(name)
+            return "/opt/bin/" + name
+
+        captured = []
+        rc, _out, err, _targets = self.run_sync(
+            {}, extra, sync_first=True, resolve=resolve, capture=captured
+        )
+        self.assertEqual(rc, 0, err)
+        written = captured[0]
+        self.assertEqual(
+            written["mcp"]["servers"]["npx-extra"]["command"],
+            ["/opt/bin/npx", "-y", "@infisical/mcp@0.1.0"],
+        )
+        self.assertTrue(calls)
+        self.assertTrue(all(c == "npx" for c in calls))
 
 
 if __name__ == "__main__":
