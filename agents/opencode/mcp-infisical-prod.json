@@ -1,0 +1,17 @@
+{
+  "mcp": {
+    "servers": {
+      "infisical-prod": {
+        "type": "local",
+        "command": ["npx", "-y", "@infisical/mcp@0.1.0"],
+        "environment": {
+          "INFISICAL_HOST_URL": "https://vault.anywaye.com",
+          "INFISICAL_AUTH_METHOD": "universal-auth",
+          "INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": "{file:~/.config/secrets/INFISICAL_PROD_CLIENT_ID}",
+          "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": "{file:~/.config/secrets/INFISICAL_PROD_CLIENT_SECRET}",
+          "INFISICAL_ENABLED_TOOLS": "list-projects,list-secrets,get-secret,list-folders"
+        }
+      }
+    }
+  }
+}
