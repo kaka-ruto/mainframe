@@ -19,7 +19,7 @@
     {
       "name": "infisical",
       "port": 4315,
-      "command": "npx -y @infisical/mcp@0.1.0",
+      "command": "~/.local/bin/infisical-mcp",
       "env": {
         "INFISICAL_HOST_URL": "http://localhost:8090",
         "INFISICAL_TOKEN": "{file:~/.config/secrets/INFISICAL_AGENT_TOKEN}",
@@ -68,7 +68,7 @@
     {
       "name": "infisical-prod",
       "port": 4322,
-      "command": "npx -y @infisical/mcp@0.1.0",
+      "command": "~/.local/bin/infisical-mcp",
       "env": {
         "INFISICAL_HOST_URL": "https://vault.anywaye.com",
         "INFISICAL_AUTH_METHOD": "universal-auth",

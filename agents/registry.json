@@ -19,6 +19,7 @@
       "apply": [
         "bin/secrets-materialize",
         "agents/opencode/bin/sync-providers",
+        "mcp/servers/infisical/ensure-mcp.sh",
         "agents/opencode/bin/sync-mcp"
       ],
       "verify": "opencode --version && opencode mcp list"
