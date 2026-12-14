@@ -41,6 +41,21 @@ provided.
 - `tools.opencode.worktree_create({ name }) -> { directory }`, `tools.opencode.worktree_list()`, `tools.opencode.worktree_remove({ directory, force? })`. One worktree per worker; remove each one when its work merges or is abandoned (never `force` without the user's explicit confirmation). Space is finite: caches and build output, not just checkouts, fill a disk.
 - **`worktree_create` leaves the new worktree on a detached HEAD.** Before dispatch, the manager (not the worker) must create and check out a named branch there: `git -C <worktree_dir> checkout -b improve/<packet>`. The worker then commits on that branch. Never dispatch a worker into a detached-HEAD worktree.
 
+## Concurrency and host capacity
+
+Start as many workers as the task genuinely needs and the host can support — there is no fixed number. Independent packets may run in parallel; dependent packets wait for the work they depend on.
+
+Before dispatching a wave, and again before adding each additional worker, take a host snapshot (works on macOS and Linux):
+
+- CPU cores: `nproc 2>/dev/null || sysctl -n hw.ncpu`
+- Load: `uptime`
+- Memory/swap: `free -h 2>/dev/null || vm_stat`; on macOS also check `sysctl vm.swapusage`
+- Disk: `df -h .`
+- Docker reclaimable space: `docker system df 2>/dev/null | head -5`
+- Active worktrees: `tools.opencode.worktree_list()`; add `du -sh <worktree>` if a specific tree looks large
+- Active workers: count the sessions you are watching; use `tools.opencode.session.search` if needed
+
+Decision rule: keep headroom. Do not start another worker when available memory or disk is low (roughly under 20% free), when load average exceeds CPU cores, or when swap is being actively consumed. Size heavy build/test workers at roughly 1-2 cores and 1-2 GB each; light workers need less. If capacity is reached, leave the remaining packets queued — do not start them and do not sleep or poll. Dispatch the next queued packet when a worker finishes and its worktree has been merged and removed, then re-run the snapshot. Use fewer workers when the task is sequential; use as many as the task needs and resources allow.
 ## Worker model (manager-side configuration)
 
 - **Default worker model: `opencode-go/hy4-flash`** (provider `opencode-go`). Pass it as `model` to `tools.opencode.session.create`; per task pass a different verified model there to override the default. The worker prompt never mentions a model.
