@@ -36,3 +36,25 @@ for bridge in cfg["bridges"]:
     except Exception:
         print(f"FAILED  :{port} (see $TMPDIR/executor-local-mcp/{bridge['name']}.log)")
 PY
+
+# HTTP bridges already speak streamable HTTP; no stdio gateway is needed.
+python3 - "$HERE/bridges.json" "$HOST" <<'PYOP'
+import json, os, shlex, subprocess, sys, urllib.request
+cfg = json.load(open(sys.argv[1]))
+host = sys.argv[2]
+logdir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "executor-local-mcp")
+os.makedirs(logdir, exist_ok=True)
+for bridge in cfg.get("httpBridges", []):
+    name, port, command = bridge["name"], bridge["port"], bridge["command"]
+    try:
+        urllib.request.urlopen(f"http://{host}:{port}/healthz", timeout=2)
+        print(f"ok      {name} proxy :{port}")
+        continue
+    except Exception:
+        pass
+    print(f"start   {name} proxy :{port}")
+    with open(os.path.join(logdir, name + ".log"), "ab") as out:
+        tokens = [os.path.expanduser(t) for t in shlex.split(command)]
+        subprocess.Popen(tokens, stdout=out, stderr=out, start_new_session=True)
+PYOP
+sleep 2
