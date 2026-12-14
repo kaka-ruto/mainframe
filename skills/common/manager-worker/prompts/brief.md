@@ -1,0 +1,5 @@
+GOAL: [one clear statement]
+DONE MEANS: [concrete, verifiable outcome]
+CARRY THIS CONTEXT: [gates, repo quirks, priming commands, decisions — cite files, don't paraphrase]
+VERIFY WITH: [the narrow command this change touches]
+AVOID: [out-of-scope edits, nested agents/subagents, repo-wide sweeps, sleeps/retries/loosened assertions]
