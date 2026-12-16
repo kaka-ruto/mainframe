@@ -117,6 +117,30 @@
       ],
       "install": "",
       "config": "agents/opencode/mcp-ops.json"
+    },
+    "secrets-ops": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Dependency-free read-only secrets metadata for allowlisted Infisical keys (names/counts only, never values), via the scoped prod read identity",
+      "secrets": [
+        "infisical-prod-client-id",
+        "infisical-prod-client-secret"
+      ],
+      "install": "mcp/servers/secrets-ops/install.sh",
+      "config": "agents/opencode/mcp-secrets-ops.json"
+    },
+    "secrets-ops-write": {
+      "type": "stdio",
+      "enabled": false,
+      "description": "Opt-in audited Infisical write profile for allowlisted keys (secrets_ensure/secrets_rotate; metadata only, values never returned); disabled by default",
+      "secrets": [
+        "infisical-prod-client-id",
+        "infisical-prod-client-secret",
+        "infisical-secrets-writer-client-id",
+        "infisical-secrets-writer-client-secret"
+      ],
+      "install": "mcp/servers/secrets-ops/install.sh",
+      "config": "agents/opencode/mcp-secrets-ops-write.json"
     }
   },
   "version": 1

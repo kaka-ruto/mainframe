@@ -10,7 +10,7 @@ machines:
     os: macos
     mode: dev
     mcp:
-      disabled: [argo-writer]
+      disabled: [argo-writer, secrets-ops-write]
     services:
       enabled: [executor-bridges]
     sandboxes:
@@ -21,7 +21,7 @@ machines:
     mode: dev
     ssh_key: ssh-key-dev-mf
     mcp:
-      disabled: [browse, bitwarden, argo-writer]
+      disabled: [browse, bitwarden, argo-writer, secrets-ops-write]
     services:
       enabled: [opencode, dev-stack, dns-persist, executor, executor-bridges]
     sandboxes:

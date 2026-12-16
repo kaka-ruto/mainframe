@@ -38,6 +38,7 @@ writes are founder break-glass. This skill follows the house rules in
 | Metrics | `ops_metrics_query` (PromQL) |
 | Read-only DB state | `ops_db_query` (SELECT only) |
 | Account-scoped service API state | `ops_api_get` MCP tool / `bin/diag` CLI, scope `diagnostics:read` |
+| Required secret keys (names only) | read-only `secrets_status` MCP tool (`secrets-ops`), scoped to an allowlist |
 
 Ops MCP is at `https://ops.anywaye.com/mcp`; use the claimed agent session already configured in
 the MCP client. Do not mint, print or paste tokens yourself.
@@ -114,6 +115,29 @@ Why this replaces ad-hoc SSH/kubectl for routine investigation:
 This gives a reproducible, scoped, audited read from either dev machine without prod credentials,
 a kubeconfig, or an interactive shell.
 
+### 4b. Secret provisioning (allowlisted, opt-in)
+
+- `secrets_status({service, environment?, path?})` is always available and
+  read-only: it returns the service's allowlisted key **names**, which are
+  present/missing, and counts. It never returns, logs or audits a value. Use it
+  to check which required keys exist before escalating — never ask a human to
+  paste a value "just to check".
+- `secrets_ensure` and `secrets_rotate` are **opt-in write tools** on the
+  separate `secrets-ops-write` profile. They require `reason` and the same
+  canonical `trace_id`, refuse keys outside the allowlist, never overwrite an
+  existing key on ensure, and require `confirm` (the key or `rotate:<key>`)
+  on rotate. They return metadata only, never the value. Treat any write as
+  founder break-glass: stop and get approval first, then use the write profile
+  on the machine that has opted in.
+- Every call appends to `~/.local/state/secrets-ops/audit.jsonl` (mode 0600,
+  parent 0700) with actor, service, env, path, key, reason, `trace_id`, outcome
+  and timestamp — never a value, client secret or token. Use that audit trail
+  when correlating a secret change on the same `trace_id`.
+- Keep the no-impersonation and no-routine-SSH rules above: do not widen the
+  read identity, do not reuse someone else's session, and do not shell into prod
+  to read or change a secret. See `docs/infisical-agent-write-access.md` and
+  `mcp/servers/secrets-ops/README.md`.
+
 ### 5. Redaction rules
 
 - Safe to record: `trace_id`, UTC timestamps, status codes, counts, service/pod names, short stack
@@ -121,6 +145,7 @@ a kubeconfig, or an interactive shell.
 - Never output: tokens, API keys, DSNs, `Authorization`/`Cookie` headers, env var values, full
   connection strings, raw DB rows containing customer data, or full HTTP response bodies.
 - Use `ops_env_check` to check whether a variable exists — it returns names only, never values.
+- Use `secrets_status` to check required secret keys — it returns names/counts only, never values. Never request a value, client secret or token in a tool call, prompt, chat or audit note.
 - If a tool returns sensitive data, stop. Do not paste it into chat, prompts, commits or files;
   re-query with a narrower path or use `ops_api_get`, which redacts.
 

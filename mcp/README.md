@@ -13,7 +13,7 @@ One list of MCP servers, applied to every agent on the machine.
   reads.
 - `../agents/opencode/bin/sync-mcp` — the OpenCode half (see below).
 
-## The seven servers
+## Servers in the registry
 
 | Server | Kind | Origin |
 |---|---|---|
@@ -24,11 +24,34 @@ One list of MCP servers, applied to every agent on the machine.
 | `cve-now` | remote | `https://mcp.cve.now/mcp` |
 | `cloudflare` | remote OAuth | `https://mcp.cloudflare.com/mcp` |
 | `cloudflare-docs` | remote | `https://docs.mcp.cloudflare.com/mcp` |
+| `secrets-ops` | local | dependency-free allowlisted Infisical metadata (read-only, default-on) |
+| `secrets-ops-write` | local | opt-in audited writes to the same allowlist (disabled by default) |
 
 `infisical` is also in the registry but is not in `config.json`: its
 per-server config carries `{{secret:...}}` placeholders, which `mf mcp apply`
 does not resolve. Keep it disabled until the four Infisical secrets are
-available; it is not part of the default seven.
+available.
+
+### secrets-ops profiles
+
+`secrets-ops` is an OpenCode-only pair (like `infisical-prod` and
+`argo-writer`) with configs under `agents/opencode/mcp-secrets-ops*.json`:
+
+- `secrets-ops` — **enabled by default on both machines**. Exposes only
+  `secrets_status`: allowlisted key *names*, which are present/missing, and
+  counts. Never prints values. Uses the existing scoped prod read identity
+  (`INFISICAL_PROD_CLIENT_ID/SECRET`).
+- `secrets-ops-write` — **disabled by default** in `mcp/registry.json` and in
+  `fleet/*.yml`, exactly like `argo-writer`. Adds `secrets_ensure` and
+  `secrets_rotate`, which require `reason` + `trace_id`, enforce the
+  allowlist, never overwrite, and return metadata only. The server itself only
+  advertises write tools when `SECRETS_OPS_WRITES_ENABLED=true`, and all calls
+  append to `~/.local/state/secrets-ops/audit.jsonl` (0600, no values). It uses
+  the separate writer credentials
+  `INFISICAL_SECRETS_WRITER_CLIENT_ID/SECRET`, whose names are registered in
+  `secret-refs/machine.conf`. Bootstrap and safety rules:
+  `docs/infisical-agent-write-access.md` and
+  `mcp/servers/secrets-ops/README.md`.
 
 ## Applying
 
