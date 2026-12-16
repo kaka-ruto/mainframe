@@ -8,6 +8,14 @@
       "install": "mcp/servers/browse/install.sh",
       "config": "mcp/servers/browse/config.json"
     },
+    "cua-driver": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Desktop computer use via Cua Driver (AX snapshots, background input, native apps)",
+      "secrets": [],
+      "install": "mcp/servers/cua-driver/install.sh",
+      "config": "mcp/servers/cua-driver/config.json"
+    },
     "bitwarden": {
       "type": "stdio",
       "enabled": true,
