@@ -1,0 +1,17 @@
+{
+  "_about": "Service -> {project slug, allowed key names}. Unlisted service or key is refused. '*' means report discovered names only (names never values); it still refuses every key for writes. Copy this file and edit per machine if needed; point the server at it with SECRETS_OPS_ALLOWLIST.",
+  "services": {
+    "ops": {
+      "project": "agent-vault",
+      "keys": ["client_id", "client_secret"]
+    },
+    "website": {
+      "project": "website",
+      "keys": ["VITE_SENTRY_DSN"]
+    },
+    "kawibot": {
+      "project": "kawibot",
+      "keys": ["*"]
+    }
+  }
+}
