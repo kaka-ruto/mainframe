@@ -68,6 +68,11 @@ service (still refuses every key on writes). Add a service by adding an entry;
 the project slug must be visible to the identity in use. Point at a private
 copy with `SECRETS_OPS_ALLOWLIST` if you need machine-specific keys.
 
+The `ops` service maps to the **dedicated Infisical project `ops`** (slug
+`ops`) with keys `client_id` / `client_secret`. Ops diagnostics credentials
+must live there — never in `agent-vault`, which is an unrelated project used
+by the read-only `mainframe-agents` identity.
+
 ## Audit log
 
 Every status/write call appends one JSON object to

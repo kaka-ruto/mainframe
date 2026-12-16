@@ -43,6 +43,14 @@ class RegistryTests(unittest.TestCase):
         self.assertIn("infisical-secrets-writer-client-id", write["secrets"])
         self.assertIn("infisical-secrets-writer-client-secret", write["secrets"])
 
+    def test_ops_service_targets_dedicated_ops_project(self):
+        allow = json.loads((REPO / "mcp/servers/secrets-ops/allowlist.json").read_text())
+        self.assertEqual(
+            allow["services"]["ops"],
+            {"project": "ops", "keys": ["client_id", "client_secret"]},
+        )
+        self.assertNotEqual(allow["services"]["ops"]["project"], "agent-vault")
+
     def test_fleet_disables_write_profile_on_both_machines(self):
         fleet = (REPO / "fleet" / "dev.yml").read_text()
         self.assertIn("secrets-ops-write", fleet)

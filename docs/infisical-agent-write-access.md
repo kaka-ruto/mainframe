@@ -250,12 +250,15 @@ shape only — no secret values, and no identities or secrets were created here.
    registered in `secret-refs/machine.conf` and referenced by the write MCP
    config as `{file:...}` refs. They do **not** live in git, chat or argv.
 3. Grant the identity a project-level write role (Admin) **only** on projects
-   named in the `secrets-ops` allowlist. Start with one project (kawibot);
-   add `agent-vault`, `website` or others one at a time as services are
-   onboarded in `mcp/servers/secrets-ops/allowlist.json`. Confirm the exact
-   role label against this instance's `/api/docs`; the API shape is in §4.2.
-   Additive only: never touch the grants of `mainframe-agents` or
-   `eso-data-engine`.
+   named in the `secrets-ops` allowlist. The `ops` service maps to the
+   dedicated project `ops` (slug `ops`): its diagnostics keys `client_id`
+   and `client_secret` must live there, **never** in `agent-vault`, which is
+   an unrelated project used by the read-only `mainframe-agents` identity.
+   Add other real projects (`kawibot`, `website`, ...) one at a time as
+   services are onboarded in `mcp/servers/secrets-ops/allowlist.json`.
+   Confirm the exact role label against this instance's `/api/docs`; the API
+   shape is in §4.2. Additive only: never touch the grants of
+   `mainframe-agents` or `eso-data-engine`.
 4. Store the pair in Bitwarden as a secure note "Infisical prod write identity
    — fleet writer" from the 0600 files. Rotate/revoke it if it is ever exposed,
    and keep the note current.
@@ -288,8 +291,10 @@ Viewer on agent-vault and kawibot) stays read-only for every agent by default.
   `trace_id`/`X-Trace-Id`; ensure refuses to overwrite, rotate requires
   `confirm`, and both return metadata only — never a value.
 - `mcp/servers/secrets-ops/allowlist.json` maps service → `{project, keys}`.
-  An unlisted service or key is refused. `keys: ["*"]` reports discovered
-  names for a service but still refuses every key for writes.
+  The `ops` service targets the dedicated project `ops` with keys
+  `client_id` / `client_secret` — never `agent-vault`. An unlisted service
+  or key is refused. `keys: ["*"]` reports discovered names for a service but
+  still refuses every key for writes.
 - Every status/write call appends an audit JSON object (timestamp, action,
   service, environment, path, key, actor, reason, trace_id, outcome) to
   `~/.local/state/secrets-ops/audit.jsonl`, mode 0600, parent 0700. It never

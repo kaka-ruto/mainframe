@@ -31,7 +31,12 @@ FAKE_VALUES = {
     "VITE_SENTRY_DSN": "FAKE_VALUE_DO_NOT_USE_sentry_dsn",
 }
 WORKSPACES = [
-    {"id": "proj-agent-vault", "slug": "agent-vault", "name": "agent-vault",
+    # The ops service targets the dedicated "ops" project, never agent-vault.
+    {"id": "proj-ops", "slug": "ops", "name": "ops",
+     "environments": [{"slug": "prod", "name": "Production", "id": "env-prod"}]},
+    # Clearly named fixture used for "some other project" scenarios in tests.
+    {"id": "proj-fixture-other", "slug": "fixture-other-project",
+     "name": "Fixture other project",
      "environments": [{"slug": "prod", "name": "Production", "id": "env-prod"}]},
     {"id": "proj-website", "slug": "website", "name": "website",
      "environments": [{"slug": "prod", "name": "Production", "id": "env-prod"}]},
@@ -282,6 +287,44 @@ class ProfileTests(SecretsOpsTests):
 
 
 class AllowlistAndStatusTests(SecretsOpsTests):
+    def test_real_allowlist_ops_targets_project_ops(self):
+        services = json.loads(REPO_ALLOWLIST.read_text())["services"]
+        self.assertEqual(
+            services["ops"], {"project": "ops", "keys": ["client_id", "client_secret"]}
+        )
+        self.assertNotEqual(services["ops"]["project"], "agent-vault")
+
+    def test_status_ops_resolves_project_ops_not_another_project(self):
+        with fake_infisical({"client_id": FAKE_VALUES["client_id"]}) as fake:
+            with running(fake.server_address[1], self.audit, writes=False) as srv:
+                out, is_err = call_tool(srv, "secrets_status", {"service": "ops"})
+                self.assertFalse(is_err)
+                self.assertEqual(out["project"], "ops")
+                lists = [r for r in fake.state["requests"]
+                         if r["method"] == "GET" and r["path"] == "/api/v4/secrets"]
+                self.assertTrue(lists)
+                self.assertEqual(lists[0]["query"]["projectId"], "proj-ops")
+                self.assertFalse(any(
+                    r.get("query", {}).get("projectId") in
+                    ("proj-agent-vault", "proj-fixture-other")
+                    for r in fake.state["requests"]
+                ))
+
+    def test_other_project_uses_named_fixture(self):
+        allow = self.root / "fixture-allow.json"
+        allow.write_text(json.dumps({"services": {
+            "fixture-svc": {"project": "fixture-other-project", "keys": ["fixture_key"]},
+        }}))
+        with fake_infisical({"fixture_key": FAKE_VALUES["VITE_SENTRY_DSN"]}) as fake:
+            with running(fake.server_address[1], self.audit, allowlist=allow) as srv:
+                out, is_err = call_tool(srv, "secrets_status", {"service": "fixture-svc"})
+                self.assertFalse(is_err)
+                self.assertEqual(out["project"], "fixture-other-project")
+                self.assertEqual(out["present"], ["fixture_key"])
+                lists = [r for r in fake.state["requests"]
+                         if r["method"] == "GET" and r["path"] == "/api/v4/secrets"]
+                self.assertEqual(lists[0]["query"]["projectId"], "proj-fixture-other")
+
     def test_allowlist_denies_unknown_service(self):
         with fake_infisical() as fake:
             with running(fake.server_address[1], self.audit, writes=False) as srv:
