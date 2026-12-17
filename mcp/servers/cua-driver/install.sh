@@ -22,6 +22,10 @@ if [ "$need_install" = "1" ]; then
 fi
 
 echo "cua-driver MCP available at $(command -v cua-driver) ($(cua-driver --version 2>/dev/null))"
+
+# Keep this fleet local-only: telemetry is opt-out and persists in ~/.cua-driver.
+cua-driver telemetry disable 2>/dev/null || true
+
 echo ""
 echo "macOS TCC grants attach to CuaDriver.app, not to a raw binary path."
 echo "  Grant Accessibility + Screen Recording to CuaDriver.app in System Settings,"
