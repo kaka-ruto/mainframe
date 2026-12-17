@@ -1,6 +1,6 @@
 ---
 name: dev-mf
-description: Use when developing the anywaye stack on the `dev-mf` VPS (host alias `dev-mf`, also `mainframe` for backward compat). Covers SSH access, env sourcing, worktrees, trunk-based development, gates, migrations, feature flags, and the gotchas. True TBD: no PRs, no preview URLs, no local services required. Tailscale for private access.
+description: Use when developing the anywaye stack on the `dev-mf` VPS (host alias `dev-mf`, also `mainframe` for backward compat). Covers SSH access, env sourcing, worktrees, trunk-based development, gates, migrations, feature flags, and the gotchas. Also covers the standardized dev playground in `anywaye/platform` (`bin/dev` local/hosted profiles and stable dev hostnames behind Cloudflare Access). True TBD: no PRs, no preview URLs, no local services required. Tailscale for private access.
 ---
 
 # Remote anywaye development on dev-mf VPS
@@ -70,7 +70,10 @@ source ~/.env   # or ~/.secrets
 - **boax** is a separate application (sandbox/agent orchestration) developed and deployed
   similarly to anywaye services. Repo: `~/code/anywaye/boax`. Uses the same conventions:
   worktrees, feature flags, `bin/prime`, `bin/deploy`, Argo CD on prod.
-- Shared infra: started from `~/code/anywaye/identity` via `bin/dev`
+- **Dev playground / shared infra:** the standardized launcher is
+  `~/code/anywaye/platform` via `bin/dev` (see "Dev playground / local API stack"
+  below). The old identity-based compose flow and the `platform/scripts/`
+  helpers (`migrate-all`, `start-services`, `status`, `build-loom`) were removed.
 - Postgres: `localhost:15500` (user `anywaye`, password `anywaye`)
 - Redis: `localhost:15800`
 - NATS: `localhost:15600` (client), `15700` (monitoring)
@@ -80,6 +83,99 @@ source ~/.env   # or ~/.secrets
   `data_engine_*`) and have their own toolchains. See the `konstrainc` skill for
   paths, env, commands, and known test-suite caveats. Do not run Kamal
   deployments from this box.
+
+## Dev playground / local API stack
+
+`anywaye/platform` is the one-stop standard dev stack on dev-mf. Use its `bin/dev`
+launcher for local development. The old per-repo compose flow and the removed
+`platform/scripts/` helpers (`migrate-all`, `start-services`, `status`,
+`build-loom`) are gone — do not look for or recreate them.
+
+`bin/dev` selects services from a catalog over **one shared Postgres cluster**,
+plus base infra: NATS, Redis, OTel, LocalStack S3 (**no MinIO**) and mailpit for
+verification, password reset and email-change mail. The cluster is shared
+regardless of which services are selected; there is never a second Postgres.
+
+Two profiles, same catalog, same one cluster:
+
+- `PLATFORM_PROFILE=local` — loopback bindings, seeded dev login; ports `15080`
+  identity, `15081` gateway, `15084` data-engine, `15085` local PKCE login-ui.
+  No public hostnames.
+- `PLATFORM_PROFILE=hosted` — the same real apps at stable public dev hostnames
+  behind Cloudflare Access; normal signup/login, no seeded user and no dev-only
+  auth or seed step.
+
+```sh
+source ~/.env                          # never commit secret values
+cd ~/code/anywaye/platform
+PLATFORM_PROFILE=hosted bin/dev up
+PLATFORM_PROFILE=hosted bin/dev status
+PLATFORM_PROFILE=hosted bin/dev logs
+PLATFORM_PROFILE=hosted bin/dev urls
+PLATFORM_PROFILE=hosted bin/dev smoke
+PLATFORM_PROFILE=hosted bin/dev down
+PLATFORM_PROFILE=hosted bin/dev reset --yes   # discards volume + generated creds
+bin/test                                     # offline gate; no Docker/network needed
+```
+
+`bin/dev smoke` is the live end-to-end contract check. In hosted mode it reads
+`CF_ACCESS_CREDENTIALS_FILE`, a **0600 file reference** holding the Access
+service-token values outside Git; never print or commit those values. Output is
+labelled `[READ-ONLY]` / `[CREATE-IN-YOUR-TENANT]` / `[SETUP]` and ends in
+`RESULT PASS` or `RESULT FAIL`. Offline invariants are checked by `bin/test`.
+
+### Stable dev hostnames
+
+| Hostname | Serves |
+| --- | --- |
+| `dev.anywaye.com` | Anywaye website |
+| `dev.kawibot.com` | Playground portal only — no locally runnable Kawibot SPA yet |
+| `dev-auth.anywaye.com` | Canonical identity issuer (OIDC discovery, signup/login) |
+| `dev-mail.anywaye.com` | Mailpit UI — verification, reset, email-change |
+| `dev-api.anywaye.com` | Anywaye gateway (`/v1/*`, `/auth/*`) |
+| `dev-api.kawibot.com` | Kawibot gateway (`/v1/auditflow`, `/v1/field`) |
+
+All names are **one label** below the apex: both zones are Free Website and
+Universal SSL covers only the apex plus one wildcard (`*.anywaye.com`,
+`*.kawibot.com`). A two-label identity name (`dev.auth.anywaye.com`) fails TLS,
+so `dev-auth.anywaye.com` is canonical. Do not invent other dev hostnames.
+
+### Cloudflare Access
+
+All six hostnames sit behind **one** Access application with two policies: a
+human email-domain policy (normal Access session) and a service-token policy for
+agents. Agents send both headers on **every** dev-hostname request, with the
+exact names:
+
+```
+CF-Access-Client-Id: <from 0600 file>
+CF-Access-Client-Secret: <from 0600 file>
+```
+
+Values come from the 0600 file named by `CF_ACCESS_CREDENTIALS_FILE`; the smoke
+refuses a group/world-readable file and never echoes values. Use the `cf` CLI
+(installed and authed) and the Cloudflare skills/MCP for all Cloudflare state
+changes — never hand-edit DNS/tunnel/Access config.
+
+### Verified state
+
+Hosted smoke passed **94 checks** (`RESULT PASS`): identity signup/login, public
+PKCE client, token claims, CORS/preflight, gateway `/v1/*` and `/auth/*`
+contract, all 28 AuditFlow OpenAPI paths/methods, field CRUD, backup push/pull,
+`.afp` import, and photo presign → PUT → complete + cleanup. **No production API
+was called.** Details: `~/code/anywaye/platform/docs/dev-playground.md` and
+`docs/smoke.md`.
+
+### Playground gotchas
+
+- Stop the old `anywaye` kit compose stack before hosted mode — one-cluster rule;
+  two stacks sharing the ports/cluster are not supported.
+- `dev.kawibot.com` is a portal linking the APIs/specs, not a Kawibot SPA.
+- Presigned LocalStack URLs name `localstack:4566`; map them to host port
+  `15910` while preserving the original signed `Host` header so SigV4 stays
+  valid (`PLATFORM_EXTERNAL_HOST_MAP` for other internal endpoints).
+- Never commit secrets: credential files stay outside Git, mode 0600; only the
+  file-reference env var is committed.
 
 ## Private notes (`~/code/anywaye/notes/`)
 
@@ -472,8 +568,10 @@ Then verify the box is clean (same checks as above).
 - **Migrations and infra changes are the exception.** These cannot be feature-flagged
   and take effect on deploy. Test them in a worktree with a cloned DB (or against
   the box's shared DB) before merging to `master`. Code changes do not need this.
-- **URLs.** The only URL is anywaye.com (prod). There are no dev, staging, or
-  preview URLs. Access the box via SSH.
+- **URLs.** Prod is `anywaye.com`. Dev has stable public hostnames via the hosted
+  playground (`dev.anywaye.com`, `dev-api.anywaye.com`, etc. — see "Dev playground
+  / local API stack"); local mode is loopback-only. There are no per-worktree
+  preview URLs. Access the box via SSH (`ssh dev-mf`).
 
 ## Standard workflow (true TBD)
 
@@ -633,20 +731,15 @@ After every deploy:
 
 ## Starting the dev stack
 
-```sh
-ssh dev-mf
-source ~/.env   # or ~/.secrets
-cd ~/code/anywaye/identity
-export KIT_STACK_DIR=~/code/anywaye/kit
-export KIT_STACK_REF=e20d20664e6f1dc0bfb1023874367d2be43370d5
-export KIT_DEV_PROFILES=          # skip observability: LGTM lives in prod only; dev relies on service logs
-export KIT_POSTGRES_DATABASES="identity,ship,ella,cafe,core,courier,billing,gateway,keyholder,kit,loom,notes,oauth-stub,platform,press,website,docs,anywaye-py,anywaye-rb,anywaye-ts,box,darkroom,boax"
-export COURIER_TOKEN=dummy
-./bin/dev
-```
+Use the standardized `anywaye/platform` launcher documented in "Dev playground /
+local API stack" above — `cd ~/code/anywaye/platform` then
+`PLATFORM_PROFILE=local|hosted bin/dev up`. Do **not** start the old
+`~/code/anywaye/identity` compose stack; sharing its cluster with the platform
+stack breaks the one-cluster rule. `bin/dev urls` prints endpoints (and the
+seeded login in local mode only), `bin/test` is the offline gate.
 
-Or use the Go CLI: `mf provision --mode dev` (handles everything including OS detection,
-package installation, Tailscale, hardening, and directory setup).
+For one-time box setup use the Go CLI: `mf provision --mode dev` (OS detection,
+package installation, Tailscale, hardening, directory setup).
 
 
 ## Running migrations
@@ -758,16 +851,24 @@ Or set `CAF_NOTES_PATH`, `CAF_PUBLIC_CONTENT_PATH`, and `CAF_PROJECT_<NAME>` man
 ## Key gotchas
 
 1. **SSH env vars:** Source `~/.env` before running commands. Secrets are in Bitwarden.
-2. **Kit remote:** `bin/dev` fetches from `anywaye/kit` by default. Use `KIT_STACK_DIR=~/code/anywaye/kit`.
-3. **Kit ref:** `kit.ref` contains comments. Set `KIT_STACK_REF` to the bare SHA (`e20d20664e6f1dc0bfb1023874367d2be43370d5`), not the file contents.
-4. **COURIER_TOKEN:** Required by identity's compose. Set `COURIER_TOKEN=dummy` in `~/code/anywaye/identity/.env`.
+2. **One stack only:** start the playground from `~/code/anywaye/platform` via
+   `bin/dev`, not from `identity` or `kit`. The old `KIT_STACK_*` /
+   `KIT_DEV_PROFILES` overrides belonged to the removed compose flow.
+3. **Service selection:** pick services with `bin/dev up [services...]` /
+   `--with` / `--without`; the catalog lives in `platform/catalog/services.json`.
+   Do not hand-edit generated `.env.local` (0600, git-ignored).
+4. **COURIER_TOKEN:** generated by the platform launcher for identity; do not set
+   it by hand or commit it.
 5. **Tooling:** Go, Node, Docker, Helm, gh, osv-scanner are pre-installed by `mf provision`. Install extras as needed.
 6. **@types/node 22.23.4** doesn't exist on npm. Use 22.19.0 (anywaye-ts) or ^24 (website).
 7. **Billing** needs `vendor/anywaye` populated from `anywaye-rb`.
 8. **Press** role/DB may not be provisioned by kit — create manually if missing.
 9. **Security audit:** Run `mf audit` to check the VPS security posture (0-100 score). Run `mf harden` to apply sane-default hardening (idempotent).
 10. **GitOps auto-sync:** `*-gitops` apps auto-sync `deploy/` changes. Edit, commit, push — no SSH/kubectl needed for config/env changes. Do NOT create redundant `*-root` apps (they conflict). See the "GitOps auto-sync" section above.
-11. **Observability is prod-only.** The dev box runs no LGTM stack and services have `OTEL_SDK_DISABLED=true` so they never try to reach a collector. On prod, the substrate ships Alloy (OTLP receiver) + Tempo + Grafana + Prometheus (traces, logs, metrics). Services send OTLP via `OTEL_EXPORTER_OTLP_ENDPOINT`. Do not run the observability profile on dev unless debugging a cross-service flow.
+11. **Full observability is prod-only.** The platform playground's base infra
+   includes a local OTel collector; the full LGTM stack (Alloy + Tempo + Grafana +
+   Prometheus) stays on prod, where services send OTLP via
+   `OTEL_EXPORTER_OTLP_ENDPOINT`. Do not run the prod observability profile locally.
 
 ## Security fixer sandbox
 
@@ -794,21 +895,26 @@ Use that skill for anything prod-side. Short version:
 
 ## Useful scripts
 
-Box-side helper scripts live in `~/code/anywaye/platform/scripts/` (migrate-all,
-start-services, status, build-loom). Run them via:
-```sh
-ssh dev-mf '~/code/anywaye/platform/scripts/<name>.sh'
-```
-
+The old `platform/scripts/` helpers (`migrate-all`, `start-services`, `status`,
+`build-loom`) were removed. Use `~/code/anywaye/platform/bin/dev` for
+`up|down|status|logs|urls|smoke|reset --yes` and `bin/test` for the offline gate
+— see "Dev playground / local API stack" above. Repo gates still run via
+`bin/prime` / `./bin/deploy` in each service worktree.
 
 ## Browser access
 
-There is no shared public dev URL. The only URLs are:
-- **anywaye.com** — production (deploys from `master`).
+- **Prod:** `anywaye.com` (deploys from `master`).
+- **Dev:** stable hostnames behind Cloudflare Access — `dev.anywaye.com`,
+  `dev.kawibot.com`, `dev-auth.anywaye.com`, `dev-mail.anywaye.com`,
+  `dev-api.anywaye.com`, `dev-api.kawibot.com`. Agents use the exact
+  `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers from the 0600 file
+  named by `CF_ACCESS_CREDENTIALS_FILE`. Details are in "Dev playground / local
+  API stack" above.
 
-Access the box via SSH (`ssh dev-mf`). Services run on localhost ports
-(Postgres 15500, Redis 15800, NATS 15600, identity 8080, etc.). Use SSH
-tunnels to access them from your laptop.
+Access the box via SSH (`ssh dev-mf`). In local mode services bind loopback
+ports (identity 15080, gateway 15081, data-engine 15084, login-ui 15085, plus
+Postgres 15500, Redis 15800, NATS 15600); use SSH tunnels from your laptop, or
+the hosted profile for browser/agent access.
 
 ## MASTER DISCIPLINE (non-negotiable, 2026-10-26)
 
