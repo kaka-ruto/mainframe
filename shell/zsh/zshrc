@@ -170,3 +170,4 @@ export RIPGREP_CONFIG_PATH="$HOME/.rgrc"
 set -o vi
 
 # ~/.local/bin/env is sourced conditionally in zshenv (uv, etc.).
+. "$HOME/.local/bin/env"
