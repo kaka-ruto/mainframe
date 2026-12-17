@@ -1,7 +1,7 @@
 # Safe write-capable Infisical access for agents
 
 Date: 2026-12-15
-Status: Design proposal only — no Infisical writes, no cluster mutation, no config changes
+Status: Design plus implemented read/write tooling (`secrets-ops`, see §6). No live Infisical writes, cluster mutation or production credential changes were performed here.
 Scope: prod Infisical (vault.anywaye.com), dev-mf and any dev machine; kaka-ruto/mainframe docs
 
 This document records the current prod Infisical state so agents stop treating the
@@ -64,8 +64,8 @@ read-only boundary that makes it safe to expose to every agent — do not do it.
 | Option | What it does | Scope / blast radius | When to use |
 |---|---|---|---|
 | A. Human/UI break-glass | Admin signs in at `https://vault.anywaye.com` and makes the change by hand | Admin session, human-supplied; no agent credentials | One-off writes, especially the first change or anything near existing keys |
-| B. Dedicated write identity (recommended) | Create a **new** Universal Auth identity, org role "no access", project Admin on **kawibot only** | One project; existing identities untouched | Repeatable agent writes scoped to kawibot |
-| C. Scoped MCP write profile (pairs with B) | A second MCP config, disabled by default, with a narrow write tool allowlist | Only on machines that opt in | Giving an agent write tools without widening the default read-only profile |
+| B. Dedicated fleet write identity (recommended) | Create a **new** Universal Auth identity, org role "no access", with a project-level write role on only the projects named in the `secrets-ops` allowlist (kawibot is the first one) | Explicit projects; existing identities untouched | Repeatable agent writes via `secrets-ops-write` |
+| C. Scoped MCP write profile (pairs with B) | `secrets-ops-write`, disabled by default, with an allowlist, required reason/trace_id, no-overwrite, confirm and an append-only audit | Only on machines that opt in | Giving an agent write tools without widening the default read-only profile |
 | D. GitOps / ops paths | Put non-secret config in git → Argo CD; use the ops MCP for prod reads/remediation | No Infisical write credential at all | Manifests, ESO `ExternalSecret` specs, non-secret config values |
 
 Rejected on purpose: sharing the admin password with an agent; granting project
@@ -99,6 +99,11 @@ machine-local).
 
 ### 4.2 Create the least-privilege write identity (Option B) — for a future, approved change
 
+The concrete first instance below is kawibot, but this is the fleet writer
+pattern generalised in §6: one Universal Auth identity, org role "no access",
+with project-level write grants only on projects listed in the `secrets-ops`
+allowlist. Keep it additive; never grant org admin.
+
 All steps below are **non-secret**. Do this in the UI, or via the API with an
 admin bearer token held only in the admin's own environment
 (`INFISICAL_ADMIN_TOKEN`, never written to a repo or a shared file). Check the
@@ -126,9 +131,10 @@ this instance is self-hosted and flag names have changed across releases.
    curl -fsS -X POST "$HOST/api/v1/identities/${NEW_IDENTITY_ID}/universal-auth/client-secrets" \
      -H "Authorization: Bearer ${INFISICAL_ADMIN_TOKEN}" \
      -H 'Content-Type: application/json' | \
-     jq -r '.clientId'      > ~/.config/secrets/INFISICAL_KAWIBOT_WRITE_CLIENT_ID
+     jq -r '.clientId'      > ~/.config/secrets/INFISICAL_SECRETS_WRITER_CLIENT_ID
    # client secret: re-run the one-time endpoint and extract '.clientSecret' the same way
-   chmod 600 ~/.config/secrets/INFISICAL_KAWIBOT_WRITE_*
+   #   -> ~/.config/secrets/INFISICAL_SECRETS_WRITER_CLIENT_SECRET
+   chmod 600 ~/.config/secrets/INFISICAL_SECRETS_WRITER_*
    ```
 
    `NEW_IDENTITY_ID` is the id returned by step 1 (a non-secret UUID). If the
@@ -152,11 +158,11 @@ this instance is self-hosted and flag names have changed across releases.
    Auth, Viewer) must remain exactly as they are — additive only.
 
 4. Back up the Universal Auth pair in Bitwarden as a secure note named
-   "Infisical prod write identity — kawibot". Store values through the Bitwarden
-   UI/CLI from the 0600 files; never put them in a doc, prompt, commit, or shell
-   argument. In `secret-refs/machine.conf` add only the two **names**
-   `INFISICAL_KAWIBOT_WRITE_CLIENT_ID` / `INFISICAL_KAWIBOT_WRITE_CLIENT_SECRET`
-   if these credentials should be synced by `bin/secrets-materialize`; as with
+   "Infisical prod write identity — fleet writer". Store values through the
+   Bitwarden UI/CLI from the 0600 files; never put them in a doc, prompt, commit,
+   or shell argument. `secret-refs/machine.conf` already lists only the two
+   **names** `INFISICAL_SECRETS_WRITER_CLIENT_ID` /
+   `INFISICAL_SECRETS_WRITER_CLIENT_SECRET`; as with
    `INFISICAL_AGENT_TOKEN`, prefer per-machine credentials when independent
    revocation matters, and keep the canonical store free of machine-local
    tokens.
@@ -167,40 +173,22 @@ this instance is self-hosted and flag names have changed across releases.
    `create-secret` of a clearly named throwaway key in kawibot/prod and confirm
    it in the UI. Do not update or delete any of the 9 existing keys.
 
-### 4.3 Scoped MCP write profile (Option C) — implemented only after B is approved
+### 4.3 Scoped MCP write profile (Option C) — implemented as `secrets-ops`
 
-Add a second config under `agents/opencode/mcp-*.json` (the glob picked up by
-`agents/opencode/bin/sync-mcp`), mirroring
-`agents/opencode/mcp-infisical-prod.json` but pointing at the new credentials
-and a narrow allowlist. Register it in `mcp/registry.json` with
-`"enabled": false`, exactly like the `argo-writer` profile, and enable it
-only on the machine that needs writes:
+The implemented write profile is not a second `@infisical/mcp` instance: that
+package's raw create/update tools can return secret values and have no
+service allowlist or audit trail. Instead use the dependency-free
+`mcp/servers/secrets-ops/secrets_ops.py` server (full details in §6 and
+`mcp/servers/secrets-ops/README.md`):
 
-```json
-{
-  "mcp": {
-    "servers": {
-      "infisical-prod-write": {
-        "type": "local",
-        "command": ["infisical-mcp"],
-        "environment": {
-          "INFISICAL_HOST_URL": "https://vault.anywaye.com",
-          "INFISICAL_AUTH_METHOD": "universal-auth",
-          "INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": "{file:~/.config/secrets/INFISICAL_KAWIBOT_WRITE_CLIENT_ID}",
-          "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": "{file:~/.config/secrets/INFISICAL_KAWIBOT_WRITE_CLIENT_SECRET}",
-          "INFISICAL_ENABLED_TOOLS": "<confirm exact create/update secret tool names via tools/list; no create-project, create-identity, or delete tools>"
-        }
-      }
-    }
-  }
-}
-```
+- `agents/opencode/mcp-secrets-ops.json` — read-only, enabled by default.
+- `agents/opencode/mcp-secrets-ops-write.json` — write profile, registered in
+  `mcp/registry.json` with `"enabled": false` and disabled in `fleet/*.yml`,
+  exactly like `argo-writer`. Enable it only on the machine that needs writes.
 
-The allowlist is the safety boundary: read tools plus only the create/update
-secret tools needed for the task. Confirm actual tool names with the MCP
-`tools/list` handshake before committing the profile; this design does not
-assert names the pinned `@infisical/mcp@0.1.0` package may name differently.
 Leave the existing read-only `infisical-prod` profile enabled and unchanged.
+The allowlist is the safety boundary: an unlisted service or key is refused,
+and write tools are advertised only when `SECRETS_OPS_WRITES_ENABLED=true`.
 
 ### 4.4 GitOps / ops for non-secret config (Option D)
 
@@ -237,5 +225,81 @@ secret-value change.
 > prod) has 9 populated keys, and `eso-data-engine` already has Kubernetes Auth
 > and Viewer on kawibot. Do not look for admin credentials or try to broaden the
 > identity. If a write is genuinely required, stop and ask the human for the
-> break-glass / scoped-write path in sections 3–4 of
+> break-glass / scoped-write path in sections 3–4 and 6 of
 > `docs/infisical-agent-write-access.md`.
+
+## 6. Fleet writer identity and the `secrets-ops` server
+
+This generalises §4 from "a write identity for kawibot" to one **fleet writer**
+whose blast radius is decided by an explicit allowlist, plus a separate
+**shared ESO reader**. The server is
+`mcp/servers/secrets-ops/secrets_ops.py`; its design and tests are in
+`mcp/servers/secrets-ops/README.md`. This section records identifiers and
+shape only — no secret values, and no identities or secrets were created here.
+
+### 6.1 Bootstrap the writer identity (founder / human break-glass)
+
+1. Create a Universal Auth identity named `infisical-secrets-writer`, org role
+   **"no access"**. Do not make it an org admin. Use the UI (Settings →
+   Identities → Add) or the `POST /api/v1/identities` shape in §4.2 with an
+   admin token held only in the admin's own environment.
+2. Configure Universal Auth and capture the one-time client ID and secret
+   directly to `~/.config/secrets/INFISICAL_SECRETS_WRITER_CLIENT_ID` and
+   `..._CLIENT_SECRET` with `umask 077` / mode 0600, extracting from the
+   response with `jq` so values are never echoed. These are the two names
+   registered in `secret-refs/machine.conf` and referenced by the write MCP
+   config as `{file:...}` refs. They do **not** live in git, chat or argv.
+3. Grant the identity a project-level write role (Admin) **only** on projects
+   named in the `secrets-ops` allowlist. The `ops` service maps to the
+   dedicated project `ops` (slug `ops`): its diagnostics keys `client_id`
+   and `client_secret` must live there, **never** in `agent-vault`, which is
+   an unrelated project used by the read-only `mainframe-agents` identity.
+   Add other real projects (`kawibot`, `website`, ...) one at a time as
+   services are onboarded in `mcp/servers/secrets-ops/allowlist.json`.
+   Confirm the exact role label against this instance's `/api/docs`; the API
+   shape is in §4.2. Additive only: never touch the grants of
+   `mainframe-agents` or `eso-data-engine`.
+4. Store the pair in Bitwarden as a secure note "Infisical prod write identity
+   — fleet writer" from the 0600 files. Rotate/revoke it if it is ever exposed,
+   and keep the note current.
+
+### 6.2 Bootstrap the shared ESO reader identity
+
+`eso-data-engine` (Kubernetes Auth, host `https://kubernetes.default.svc`,
+namespace `external-secrets`, service account `external-secrets`, Viewer on
+kawibot) already exists and must **not** be re-provisioned or widened. For any
+new project whose secrets are delivered by External Secrets:
+
+- create a dedicated shared reader identity (or reuse one fleet reader)
+  using **Kubernetes Auth** bound to the `external-secrets` namespace and
+  service account, with project-level **Viewer** on that project only;
+- keep it strictly separate from the writer: ESO reads, the agent writes only
+  through the opt-in `secrets-ops-write` profile. Never give the reader a
+  write role or org-wide access, and never reuse the writer credential for ESO.
+
+This preserves the existing read boundary: `mainframe-agents` (Universal Auth,
+Viewer on agent-vault and kawibot) stays read-only for every agent by default.
+
+### 6.3 Profiles, allowlist and audit
+
+- `secrets-ops` (default-on) calls `secrets_status` with the existing
+  `INFISICAL_PROD_CLIENT_*` read identity and returns key names/counts only.
+- `secrets-ops-write` (opt-in, registry `enabled: false` and disabled in
+  `fleet/*.yml`) uses `INFISICAL_SECRETS_WRITER_CLIENT_*` and advertises
+  `secrets_ensure` / `secrets_rotate` only when
+  `SECRETS_OPS_WRITES_ENABLED=true`. Both require `reason` and the canonical
+  `trace_id`/`X-Trace-Id`; ensure refuses to overwrite, rotate requires
+  `confirm`, and both return metadata only — never a value.
+- `mcp/servers/secrets-ops/allowlist.json` maps service → `{project, keys}`.
+  The `ops` service targets the dedicated project `ops` with keys
+  `client_id` / `client_secret` — never `agent-vault`. An unlisted service
+  or key is refused. `keys: ["*"]` reports discovered names for a service but
+  still refuses every key for writes.
+- Every status/write call appends an audit JSON object (timestamp, action,
+  service, environment, path, key, actor, reason, trace_id, outcome) to
+  `~/.local/state/secrets-ops/audit.jsonl`, mode 0600, parent 0700. It never
+  contains a secret value, client secret or token.
+- Route details were verified against the installed `@infisical/mcp` source
+  (login `/api/v1/auth/universal-auth/login`, projects `/api/v1/workspace`,
+  secrets `/api/v4/secrets` with raw-v3 fallback). Tests drive the real server
+  over stdio against a local fake Infisical HTTP server — no live writes.

@@ -1,0 +1,10 @@
+{
+  "name": "cua-driver",
+  "type": "stdio",
+  "command": "/Users/kaka/.local/bin/cua-driver",
+  "args": [
+    "mcp"
+  ],
+  "env": {},
+  "secrets": {}
+}

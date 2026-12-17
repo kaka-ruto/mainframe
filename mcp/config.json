@@ -9,6 +9,14 @@
         ],
         "env": {}
       },
+      "cua-driver": {
+        "type": "stdio",
+        "command": "~/.local/bin/cua-driver",
+        "args": [
+          "mcp"
+        ],
+        "env": {}
+      },
       "bitwarden": {
         "type": "stdio",
         "command": "~/.local/bin/mcp-wrappers/bitwarden-mcp",

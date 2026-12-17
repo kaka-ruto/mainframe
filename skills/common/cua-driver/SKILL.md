@@ -105,3 +105,4 @@ Load on demand; do not reabsorb these into this file:
 - [BROWSER.md](BROWSER.md): exact page binding and typed browser actions; only when the requested method permits them.
 - [RECORDING.md](RECORDING.md): capture lifecycle, artifact checks, replay limits.
 - [EMBEDDING.md](EMBEDDING.md): trusted application-host integration, not routine GUI operation.
+- [FLEET.md](FLEET.md): our routing, human-handoff and one-controller policy on managed machines.

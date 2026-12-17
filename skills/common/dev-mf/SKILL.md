@@ -53,7 +53,6 @@ Source your env file (in `~/.env` or `~/.secrets`) which contains:
 ```sh
 export GH_TOKEN=$(bw get password "GitHub Token")
 export OPENCODE_API_KEY=$(bw get password "OpenCode API Key")
-export REFLECTION_API_KEY=$(bw get password "Reflection API Key")
 ```
 
 Or use a local `.env` file (git-ignored) with the values. Never commit secrets.
