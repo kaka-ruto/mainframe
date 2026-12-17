@@ -5,6 +5,9 @@
 *.secret
 secrets/
 
+# Machine-local mainframe apply state
+apply.state
+
 # OS
 .DS_Store
 Thumbs.db
