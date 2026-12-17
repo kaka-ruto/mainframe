@@ -156,6 +156,9 @@ refuses a group/world-readable file and never echoes values. Use the `cf` CLI
 (installed and authed) and the Cloudflare skills/MCP for all Cloudflare state
 changes — never hand-edit DNS/tunnel/Access config.
 
+For the human browser login flow and how to onboard teammates and their agents,
+see `~/code/anywaye/platform/docs/dev-playground.md` → `## Access and onboarding`.
+
 ### Verified state
 
 Hosted smoke passed **94 checks** (`RESULT PASS`): identity signup/login, public
