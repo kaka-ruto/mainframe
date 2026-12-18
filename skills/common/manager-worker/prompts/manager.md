@@ -38,7 +38,7 @@ provided.
 
 ## Worktrees
 
-- `tools.opencode.worktree_create({ name }) -> { directory }`, `tools.opencode.worktree_list()`, `tools.opencode.worktree_remove({ directory, force? })`. One worktree per worker; remove each one when its work merges or is abandoned (never `force` without the user's explicit confirmation). Space is finite: caches and build output, not just checkouts, fill a disk.
+- `tools.opencode.worktree_create({ name }) -> { directory }`, `tools.opencode.worktree_list()`, `tools.opencode.worktree_remove({ directory, force? })`. One worktree per worker; a worktree's lifecycle ends at merge **plus push**, not at merge alone — remove each one only after its work has merged and the merge commit has been pushed and verified, or when it is abandoned (never `force` without the user's explicit confirmation). Space is finite: caches and build output, not just checkouts, fill a disk.
 - **`worktree_create` leaves the new worktree on a detached HEAD.** Before dispatch, the manager (not the worker) must create and check out a named branch there: `git -C <worktree_dir> checkout -b improve/<packet>`. The worker then commits on that branch. Never dispatch a worker into a detached-HEAD worktree.
 
 ## Concurrency and host capacity
@@ -114,7 +114,7 @@ Working interim pattern: an automation timer that watches worker sessions and wa
 
 1. On a report, read the full final message; inspect the actual diff, not the claim.
 2. Run the narrow gate and the full gate on the merged result, under `set -o pipefail`; capture the real exit code. Re-gate after any rebase; check `git merge-base --is-ancestor main <branch>` and rebase a stale branch before merging.
-3. If good → merge, commit, and (with authorization) push/sync/deploy. Remove the worktree at merge time. If not good → `tools.opencode.session.prompt` a follow-up in the same worker session and keep the watch.
+3. If good → merge: create the merge commit on the target branch, (with authorization) push it to its remote and verify the remote branch points at the merged HEAD, then immediately remove the worker worktree (`tools.opencode.worktree_remove`) and delete the merged local branch. Never leave a merged/pushed worker worktree or branch behind. If the push fails, keep the worktree and branch until the push succeeds or the packet is abandoned, and report the exact failure. If not good → `tools.opencode.session.prompt` a follow-up in the same worker session and keep the worktree and the watch until the follow-up resolves.
 4. Standing push authorization is bounded: push only verified work, never force-push, never push licensed/reference material, and stop for irreversible actions (deletes, history rewrites, releases, deploys without explicit go-ahead).
 5. **Secrets never go into chat, prompts, commits or files** — use `{file:...}` references. For GHCR, use the existing authenticated `gh` session via `kit/bin/ghcr-login`; never ask a human to paste a PAT.
 
