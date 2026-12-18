@@ -18,7 +18,7 @@ One list of MCP servers, applied to every agent on the machine.
 | Server | Kind | Origin |
 |---|---|---|
 | `browse` | local | real Chrome via the browse relay |
-| `chrome-devtools` | local | chrome-devtools-mcp@1.17.0 (managed Chrome; Mac-only) |
+| `chrome-devtools` | local | chrome-devtools-mcp@1.17.0 (attach to Chrome-Debug profile; Mac-only) |
 | `bitwarden` | local | Bitwarden vault wrapper |
 | `web-fetch` | local | anywaye/web-fetch |
 | `web-search` | local | anywaye/web-search |
@@ -82,11 +82,23 @@ a paired desktop Chrome, so it is unavailable on dev-mf.
 
 `chrome-devtools` is deliberately a **local, Mac-only** MCP, not an Executor
 bridge: browser control is host-bound and sensitive, and an Executor bridge would
-let any connected machine drive this Mac's Chrome. It runs in managed mode (the
-server launches its own Chrome with a dedicated profile), never attach mode, so
-the everyday Chrome profile and logged-in tabs are not exposed by default. On a
-VPS it would be optional and would require headless Chrome plus `--headless`,
-so it stays disabled by default on dev-mf.
+let any connected machine drive this Mac's Chrome. It runs in **attach mode**:
+the server (`chrome-devtools-mcp@1.17.0`) connects with `--browserUrl
+http://127.0.0.1:9222` to a dedicated Chrome launched by the `chrome-debug`
+helper. That browser uses a **separate profile** at `~/Library/Application
+Support/Google/Chrome-Debug` — never the everyday default Chrome profile,
+because Chrome refuses remote debugging on its default user-data-dir. You log in
+once in that profile; the MCP then sees its real tabs, so treat everything it
+reads as sensitive and do not broaden its access beyond this Mac.
+
+Run `chrome-debug` before starting a browser task. It checks `127.0.0.1:9222`
+first and reports "already running" instead of launching a duplicate; when no
+listener is present it starts Chrome-Debug with `--remote-debugging-port=9222`
+and `--no-first-run`. `install.sh` links the helper to
+`~/.local/bin/chrome-debug`. If port 9222 is not listening, the server fails to
+connect until you run the helper. On a VPS attach mode would need headless
+Chrome, so the server stays disabled by default on dev-mf. Executor is not
+involved.
 
 Config changes apply live in OpenCode — no restart. Remotes with OAuth need
 one sign-in through `/mcps`; `cloudflare` will show as needing authentication
