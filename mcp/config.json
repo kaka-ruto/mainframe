@@ -9,6 +9,12 @@
         ],
         "env": {}
       },
+      "chrome-devtools": {
+        "type": "stdio",
+        "command": "~/.local/bin/chrome-devtools-mcp",
+        "args": [],
+        "env": {}
+      },
       "cua-driver": {
         "type": "stdio",
         "command": "~/.local/bin/cua-driver",

@@ -8,6 +8,14 @@
       "install": "mcp/servers/browse/install.sh",
       "config": "mcp/servers/browse/config.json"
     },
+    "chrome-devtools": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Chrome DevTools browser control via chrome-devtools-mcp@1.17.0 (managed Chrome; local Mac-only, not an Executor bridge)",
+      "secrets": [],
+      "install": "mcp/servers/chrome-devtools/install.sh",
+      "config": "mcp/servers/chrome-devtools/config.json"
+    },
     "cua-driver": {
       "type": "stdio",
       "enabled": true,
