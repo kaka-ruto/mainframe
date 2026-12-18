@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "grafana": {
+        "type": "local",
+        "command": ["uvx", "mcp-grafana", "--usage-stats=disabled"],
+        "environment": {
+          "GRAFANA_URL": "https://grafana.anywaye.com",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN": "{file:~/.config/secrets/GRAFANA_SERVICE_ACCOUNT_TOKEN}"
+        }
+      }
+    }
+  }
+}

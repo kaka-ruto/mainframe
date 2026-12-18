@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "servers": {
+      "glitchtip": {
+        "type": "remote",
+        "url": "https://errors.anywaye.com/mcp",
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/secrets/GLITCHTIP_API_TOKEN}"
+        }
+      }
+    }
+  }
+}

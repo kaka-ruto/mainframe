@@ -157,6 +157,26 @@
       ],
       "install": "mcp/servers/secrets-ops/install.sh",
       "config": "agents/opencode/mcp-secrets-ops-write.json"
+    },
+    "glitchtip": {
+      "type": "http",
+      "enabled": true,
+      "description": "GlitchTip error tracking (remote MCP at errors.anywaye.com, Bearer token)",
+      "secrets": [
+        "glitchtip-api-token"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-glitchtip.json"
+    },
+    "grafana": {
+      "type": "stdio",
+      "enabled": true,
+      "description": "Grafana observability MCP (mcp-grafana via uvx, read-only queries) with a scoped service-account token",
+      "secrets": [
+        "grafana-service-account-token"
+      ],
+      "install": "",
+      "config": "agents/opencode/mcp-grafana.json"
     }
   },
   "version": 1
