@@ -1,0 +1,8 @@
+{
+  "name": "chrome-devtools",
+  "type": "stdio",
+  "command": "/Users/kaka/.local/bin/chrome-devtools-mcp",
+  "args": [],
+  "env": {},
+  "secrets": {}
+}

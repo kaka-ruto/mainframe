@@ -18,6 +18,7 @@ One list of MCP servers, applied to every agent on the machine.
 | Server | Kind | Origin |
 |---|---|---|
 | `browse` | local | real Chrome via the browse relay |
+| `chrome-devtools` | local | chrome-devtools-mcp@1.17.0 (managed Chrome; Mac-only) |
 | `bitwarden` | local | Bitwarden vault wrapper |
 | `web-fetch` | local | anywaye/web-fetch |
 | `web-search` | local | anywaye/web-search |
@@ -78,6 +79,14 @@ by default (human secrets); both are disabled on dev-mf. `web-fetch` and
 `web-search` pin `protocol: 2026-07-28` to match their MCP handshake. `web-fetch`
 works headless for static pages; its JS-rendering tier needs `browser-api` with
 a paired desktop Chrome, so it is unavailable on dev-mf.
+
+`chrome-devtools` is deliberately a **local, Mac-only** MCP, not an Executor
+bridge: browser control is host-bound and sensitive, and an Executor bridge would
+let any connected machine drive this Mac's Chrome. It runs in managed mode (the
+server launches its own Chrome with a dedicated profile), never attach mode, so
+the everyday Chrome profile and logged-in tabs are not exposed by default. On a
+VPS it would be optional and would require headless Chrome plus `--headless`,
+so it stays disabled by default on dev-mf.
 
 Config changes apply live in OpenCode — no restart. Remotes with OAuth need
 one sign-in through `/mcps`; `cloudflare` will show as needing authentication
