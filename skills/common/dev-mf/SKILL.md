@@ -158,6 +158,9 @@ changes — never hand-edit DNS/tunnel/Access config.
 
 For the human browser login flow and how to onboard teammates and their agents,
 see `~/code/anywaye/platform/docs/dev-playground.md` → `## Access and onboarding`.
+For integrators testing a client against the playground, see
+`~/code/konstrainc/data-engine/docs/dev-playground.md`; the dev-vs-prod host
+decision lives in `~/code/konstrainc/data-engine/docs/api-kawibot-client-integration.md`.
 
 ### Verified state
 
