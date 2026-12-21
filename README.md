@@ -141,6 +141,16 @@ URLs, never pushed here) and `worktrees:` (repos/branches recreated from git).
 their secrets, verifies them, refreshes the shallow refs and the configured
 worktrees. All of this is driven by git-synced config — no per-machine scripts.
 
+### Fleet dependency commands
+
+`mf` has no fleet exec by design. `bin/fleet-run` adds a narrow, allowlisted way
+to run one named dependency command on every machine (starting with
+`opencode.upgrade`). Commands come only from `fleet/commands.yml`; the CLI never
+accepts an arbitrary shell string. Dry-run is the default and the real run
+needs `--apply` plus an exact confirmation phrase. See
+[docs/fleet-commands.md](docs/fleet-commands.md) for the safety model, how to
+add a command, and exact usage.
+
 ## Publishing box specs to boax
 
 This repo is the single source of truth for what an agent box contains.
