@@ -1,0 +1,12 @@
+{
+  "mcp": {
+    "servers": {
+      "baku": {
+        "type": "local",
+        "command": ["ba", "mcp"],
+        "cwd": "~",
+        "pool": true
+      }
+    }
+  }
+}

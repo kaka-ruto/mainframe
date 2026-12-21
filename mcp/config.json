@@ -12,7 +12,10 @@
       "chrome-devtools": {
         "type": "stdio",
         "command": "~/.local/bin/chrome-devtools-mcp",
-        "args": ["--browserUrl", "http://127.0.0.1:9222"],
+        "args": [
+          "--browserUrl",
+          "http://127.0.0.1:9222"
+        ],
         "env": {}
       },
       "cua-driver": {
@@ -72,6 +75,14 @@
       "executor": {
         "type": "stdio",
         "command": "executor",
+        "args": [
+          "mcp"
+        ],
+        "env": {}
+      },
+      "baku": {
+        "type": "stdio",
+        "command": "ba",
         "args": [
           "mcp"
         ],

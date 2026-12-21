@@ -25,6 +25,7 @@ One list of MCP servers, applied to every agent on the machine.
 | `cve-now` | remote | `https://mcp.cve.now/mcp` |
 | `cloudflare` | remote OAuth | `https://mcp.cloudflare.com/mcp` |
 | `cloudflare-docs` | remote | `https://docs.mcp.cloudflare.com/mcp` |
+| `baku` | local | headless Blender 5.3 via the `ba` CLI/MCP (scene builds, edits, renders; pooled) |
 | `secrets-ops` | local | dependency-free allowlisted Infisical metadata (read-only, default-on) |
 | `secrets-ops-write` | local | opt-in audited writes to the same allowlist (disabled by default) |
 

@@ -1,182 +1,190 @@
 {
   "servers": {
-    "browse": {
-      "type": "stdio",
+    "argo": {
+      "config": "agents/opencode/mcp-argo.json",
+      "description": "Argo CD MCP server (argoproj-labs/mcp-for-argocd, Apache-2.0; read-only mode) via a scoped Argo API token",
       "enabled": true,
-      "description": "Browser automation via the real Chrome relay",
-      "secrets": [],
-      "install": "mcp/servers/browse/install.sh",
-      "config": "mcp/servers/browse/config.json"
+      "install": "",
+      "secrets": [
+        "argo-api-token"
+      ],
+      "type": "stdio"
     },
-    "chrome-devtools": {
-      "type": "stdio",
-      "enabled": true,
-      "description": "Chrome DevTools browser control via chrome-devtools-mcp@1.17.0 (managed Chrome; local Mac-only, not an Executor bridge)",
-      "secrets": [],
-      "install": "mcp/servers/chrome-devtools/install.sh",
-      "config": "mcp/servers/chrome-devtools/config.json"
+    "argo-writer": {
+      "config": "agents/opencode/mcp-argo-writer.json",
+      "description": "Opt-in Argo CD WRITE profile (argocd-mcp@0.9.0, opencode-agent token scoped to default project); disabled by default",
+      "enabled": false,
+      "install": "",
+      "secrets": [
+        "argo-writer-api-token"
+      ],
+      "type": "stdio"
     },
-    "cua-driver": {
-      "type": "stdio",
+    "baku": {
+      "config": "mcp/servers/baku/config.json",
+      "description": "Headless Blender 5.3 via Baku (ba CLI / MCP): scene builds, edits, renders and asset work",
       "enabled": true,
-      "description": "Desktop computer use via Cua Driver (AX snapshots, background input, native apps)",
+      "install": "",
       "secrets": [],
-      "install": "mcp/servers/cua-driver/install.sh",
-      "config": "mcp/servers/cua-driver/config.json"
+      "type": "stdio"
     },
     "bitwarden": {
-      "type": "stdio",
-      "enabled": true,
+      "config": "mcp/servers/bitwarden/config.json",
       "description": "Bitwarden vault (needs BW_SESSION in the agent environment)",
-      "secrets": [],
+      "enabled": true,
       "install": "",
-      "config": "mcp/servers/bitwarden/config.json"
-    },
-    "web-fetch": {
-      "type": "stdio",
-      "enabled": true,
-      "description": "Web fetch - reads any URL as clean Markdown (4-tier: content negotiation, trafilatura, curl_cffi, browser-api for JS rendering)",
       "secrets": [],
-      "install": "mcp/servers/web-fetch/install.sh",
-      "config": "mcp/servers/web-fetch/config.json"
+      "type": "stdio"
     },
-    "web-search": {
-      "type": "stdio",
+    "browse": {
+      "config": "mcp/servers/browse/config.json",
+      "description": "Browser automation via the real Chrome relay",
       "enabled": true,
-      "description": "Web search - multi-engine, keyless, with fallback, caching, injection defense",
+      "install": "mcp/servers/browse/install.sh",
       "secrets": [],
-      "install": "mcp/servers/web-search/install.sh",
-      "config": "mcp/servers/web-search/config.json"
+      "type": "stdio"
     },
-    "cve-now": {
-      "type": "http",
+    "chrome-devtools": {
+      "config": "mcp/servers/chrome-devtools/config.json",
+      "description": "Chrome DevTools browser control via chrome-devtools-mcp@1.17.0 (managed Chrome; local Mac-only, not an Executor bridge)",
       "enabled": true,
-      "description": "CVE and vulnerability catalog (remote, no auth)",
+      "install": "mcp/servers/chrome-devtools/install.sh",
       "secrets": [],
-      "install": "",
-      "config": "mcp/servers/cve-now/config.json"
+      "type": "stdio"
     },
     "cloudflare": {
-      "type": "http",
-      "enabled": true,
+      "config": "mcp/servers/cloudflare/config.json",
       "description": "Cloudflare account MCP (remote, OAuth - sign in with /mcps)",
-      "secrets": [],
+      "enabled": true,
       "install": "",
-      "config": "mcp/servers/cloudflare/config.json"
+      "secrets": [],
+      "type": "http"
     },
     "cloudflare-docs": {
-      "type": "http",
-      "enabled": true,
+      "config": "mcp/servers/cloudflare-docs/config.json",
       "description": "Cloudflare documentation search (remote, no auth)",
-      "secrets": [],
+      "enabled": true,
       "install": "",
-      "config": "mcp/servers/cloudflare-docs/config.json"
+      "secrets": [],
+      "type": "http"
+    },
+    "cua-driver": {
+      "config": "mcp/servers/cua-driver/config.json",
+      "description": "Desktop computer use via Cua Driver (AX snapshots, background input, native apps)",
+      "enabled": true,
+      "install": "mcp/servers/cua-driver/install.sh",
+      "secrets": [],
+      "type": "stdio"
+    },
+    "cve-now": {
+      "config": "mcp/servers/cve-now/config.json",
+      "description": "CVE and vulnerability catalog (remote, no auth)",
+      "enabled": true,
+      "install": "",
+      "secrets": [],
+      "type": "http"
+    },
+    "executor": {
+      "config": "mcp/servers/executor/config.json",
+      "description": "Executor local MCP gateway (code mode over your apps/accounts). Local-only, no cloud.",
+      "enabled": true,
+      "install": "mcp/servers/executor/install.sh",
+      "secrets": [],
+      "type": "stdio"
+    },
+    "glitchtip": {
+      "config": "agents/opencode/mcp-glitchtip.json",
+      "description": "GlitchTip error tracking (remote MCP at errors.anywaye.com, Bearer token)",
+      "enabled": true,
+      "install": "",
+      "secrets": [
+        "glitchtip-api-token"
+      ],
+      "type": "http"
+    },
+    "grafana": {
+      "config": "agents/opencode/mcp-grafana.json",
+      "description": "Grafana observability MCP (mcp-grafana via uvx, read-only queries) with a scoped service-account token",
+      "enabled": true,
+      "install": "",
+      "secrets": [
+        "grafana-service-account-token"
+      ],
+      "type": "stdio"
     },
     "infisical": {
-      "type": "stdio",
-      "enabled": true,
+      "config": "mcp/servers/infisical/config.json",
       "description": "Infisical secrets management (self-hosted; auto-provisioned by mf secrets setup-infisical)",
+      "enabled": true,
+      "install": "mcp/servers/infisical/install.sh",
       "secrets": [
         "infisical-host",
         "infisical-client-id",
         "infisical-client-secret",
         "infisical-project-id"
       ],
-      "install": "mcp/servers/infisical/install.sh",
-      "config": "mcp/servers/infisical/config.json"
+      "type": "stdio"
     },
     "infisical-prod": {
-      "type": "stdio",
-      "enabled": true,
+      "config": "agents/opencode/mcp-infisical-prod.json",
       "description": "Prod Infisical at https://vault.anywaye.com (read-only tools, scoped machine identity, project agent-vault)",
+      "enabled": true,
+      "install": "",
       "secrets": [
         "infisical-prod-client-id",
         "infisical-prod-client-secret"
       ],
-      "install": "",
-      "config": "agents/opencode/mcp-infisical-prod.json"
-    },
-    "executor": {
-      "type": "stdio",
-      "enabled": true,
-      "description": "Executor local MCP gateway (code mode over your apps/accounts). Local-only, no cloud.",
-      "secrets": [],
-      "install": "mcp/servers/executor/install.sh",
-      "config": "mcp/servers/executor/config.json"
-    },
-    "argo": {
-      "type": "stdio",
-      "enabled": true,
-      "description": "Argo CD MCP server (argoproj-labs/mcp-for-argocd, Apache-2.0; read-only mode) via a scoped Argo API token",
-      "secrets": [
-        "argo-api-token"
-      ],
-      "install": "",
-      "config": "agents/opencode/mcp-argo.json"
-    },
-    "argo-writer": {
-      "type": "stdio",
-      "enabled": false,
-      "description": "Opt-in Argo CD WRITE profile (argocd-mcp@0.9.0, opencode-agent token scoped to default project); disabled by default",
-      "secrets": [
-        "argo-writer-api-token"
-      ],
-      "install": "",
-      "config": "agents/opencode/mcp-argo-writer.json"
+      "type": "stdio"
     },
     "ops": {
-      "type": "http",
-      "enabled": true,
+      "config": "agents/opencode/mcp-ops.json",
       "description": "Prod ops gateway (read-only MCP with reversible remediation)",
+      "enabled": true,
+      "install": "",
       "secrets": [
         "ops-agent-token"
       ],
-      "install": "",
-      "config": "agents/opencode/mcp-ops.json"
+      "type": "http"
     },
     "secrets-ops": {
-      "type": "stdio",
-      "enabled": true,
+      "config": "agents/opencode/mcp-secrets-ops.json",
       "description": "Dependency-free read-only secrets metadata for allowlisted Infisical keys (names/counts only, never values), via the scoped prod read identity",
+      "enabled": true,
+      "install": "mcp/servers/secrets-ops/install.sh",
       "secrets": [
         "infisical-prod-client-id",
         "infisical-prod-client-secret"
       ],
-      "install": "mcp/servers/secrets-ops/install.sh",
-      "config": "agents/opencode/mcp-secrets-ops.json"
+      "type": "stdio"
     },
     "secrets-ops-write": {
-      "type": "stdio",
-      "enabled": false,
+      "config": "agents/opencode/mcp-secrets-ops-write.json",
       "description": "Opt-in audited Infisical write profile for allowlisted keys (secrets_ensure/secrets_rotate; metadata only, values never returned); disabled by default",
+      "enabled": false,
+      "install": "mcp/servers/secrets-ops/install.sh",
       "secrets": [
         "infisical-prod-client-id",
         "infisical-prod-client-secret",
         "infisical-secrets-writer-client-id",
         "infisical-secrets-writer-client-secret"
       ],
-      "install": "mcp/servers/secrets-ops/install.sh",
-      "config": "agents/opencode/mcp-secrets-ops-write.json"
+      "type": "stdio"
     },
-    "glitchtip": {
-      "type": "http",
+    "web-fetch": {
+      "config": "mcp/servers/web-fetch/config.json",
+      "description": "Web fetch - reads any URL as clean Markdown (4-tier: content negotiation, trafilatura, curl_cffi, browser-api for JS rendering)",
       "enabled": true,
-      "description": "GlitchTip error tracking (remote MCP at errors.anywaye.com, Bearer token)",
-      "secrets": [
-        "glitchtip-api-token"
-      ],
-      "install": "",
-      "config": "agents/opencode/mcp-glitchtip.json"
+      "install": "mcp/servers/web-fetch/install.sh",
+      "secrets": [],
+      "type": "stdio"
     },
-    "grafana": {
-      "type": "stdio",
+    "web-search": {
+      "config": "mcp/servers/web-search/config.json",
+      "description": "Web search - multi-engine, keyless, with fallback, caching, injection defense",
       "enabled": true,
-      "description": "Grafana observability MCP (mcp-grafana via uvx, read-only queries) with a scoped service-account token",
-      "secrets": [
-        "grafana-service-account-token"
-      ],
-      "install": "",
-      "config": "agents/opencode/mcp-grafana.json"
+      "install": "mcp/servers/web-search/install.sh",
+      "secrets": [],
+      "type": "stdio"
     }
   },
   "version": 1
