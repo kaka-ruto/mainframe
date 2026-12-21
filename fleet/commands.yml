@@ -1,0 +1,52 @@
+# Declarative allowlist of dependency commands that `bin/fleet-run` may run.
+#
+# This file is the ONLY source of executable commands. Adding a command is a
+# reviewed git change: the CLI never accepts an arbitrary shell string, and no
+# command text is assembled from user input except a strictly validated target.
+#
+# Every `command` / `checks.*` value is a fixed argument vector whose first
+# element is the executable. Vectors are executed directly (no shell). For a
+# remote machine each element is shell-quoted before being sent over ssh.
+#
+# No secret values belong here. Names of secrets are fine; values never are.
+version: 1
+
+commands:
+  opencode.upgrade:
+    description: >-
+      Upgrade the OpenCode CLI on each fleet machine using that machine's own
+      install method. A specific version target may be supplied by the caller
+      and is strictly validated; no version is hardcoded in this manifest.
+    variants:
+      - match:
+          os: macos
+        command: [opencode, upgrade, --method, npm]
+        note: >-
+          macOS installs @opencode/cli as a global npm package under mise node
+          22, so the npm method must be used.
+      - match:
+          os: [ubuntu-24.04, "ubuntu-*", linux]
+        command: [opencode, upgrade]
+        note: >-
+          Ubuntu installs opencode via the curl installer into ~/.opencode/bin,
+          so the plain self-upgrade is used.
+    target:
+      enabled: true
+      # Appended as a single extra argument after the resolved command.
+      # A target is validated against this pattern before use: no spaces, no
+      # flags, no shell metacharacters can slip through.
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._@+-]{0,63}$'
+    checks:
+      before: [opencode, --version]
+      after: [opencode, --version]
+    safety:
+      mutates_local_install: true
+      requires_explicit_apply: true
+      parallel: false
+      rollback: none
+      notes: >-
+        opencode upgrade rewrites the local installation on each machine.
+        There is no automatic rollback: to return to a known version, pass that
+        same validated version as the target on every machine. The real run
+        requires the user's explicit go-ahead via --apply plus a confirmation
+        phrase.

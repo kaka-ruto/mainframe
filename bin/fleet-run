@@ -1,0 +1,350 @@
+#!/usr/bin/env bash
+# Run one allowlisted dependency command across the dev fleet, safely.
+#
+# Design: the CLI accepts only a COMMAND NAME from fleet/commands.yml and an
+# optional strictly validated --target. It never accepts an arbitrary shell
+# string. Dry-run is the default; --apply needs an explicit confirmation phrase.
+# Execution is sequential and aborts on the first machine failure.
+#
+# Only stdlib + PyYAML (already used by bin/dns-persist) are required.
+set -euo pipefail
+
+discover_repo() {
+    local d c
+    if [[ -n "${FLEET_COMMANDS_REPO:-}" && -f "$FLEET_COMMANDS_REPO/fleet/commands.yml" ]]; then
+        printf '%s' "$FLEET_COMMANDS_REPO"; return 0
+    fi
+    # Works when run from the checked-out repo (including a worktree).
+    d="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
+    if [[ -f "$d/fleet/commands.yml" ]]; then printf '%s' "$d"; return 0; fi
+    # Works for a copy synced by `mf apply bin` into a machine's bin dir.
+    for c in "$HOME/code/kaka-ruto/mainframe" "$HOME/.config/mainframe/repo" "$PWD"; do
+        if [[ -f "$c/fleet/commands.yml" ]]; then printf '%s' "$c"; return 0; fi
+    done
+    return 1
+}
+
+if ! REPO="$(discover_repo)"; then
+    echo "fleet-run: cannot find fleet/commands.yml; set FLEET_COMMANDS_REPO to the mainframe checkout." >&2
+    exit 1
+fi
+export FLEET_RUN_REPO="$REPO"
+
+exec python3 - "$@" <<'PY'
+import datetime
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("fleet-run: PyYAML is required (python3 -c 'import yaml')")
+
+REPO = os.environ["FLEET_RUN_REPO"]
+MANIFEST = os.path.join(REPO, "fleet", "commands.yml")
+DEFAULT_FLEET_FILE = os.path.join(REPO, "fleet", "dev.yml")
+AUDIT_PATH = os.path.join(os.path.expanduser("~"), ".local", "state", "fleet-run", "audit.jsonl")
+
+HELP = """fleet-run - run one allowlisted dependency command across the dev fleet
+
+USAGE
+  bin/fleet-run list
+  bin/fleet-run plan <command> [--target <value>] [--fleet-file <path>]
+  bin/fleet-run run  <command> [--target <value>] [--fleet-file <path>]
+  bin/fleet-run run  <command> [--target <value>] --apply --confirm "<phrase>"
+
+SUBCOMMANDS
+  list                 List the allowlisted command names and their descriptions.
+  plan <command>       DRY RUN (default): print machines, resolved commands and
+                       before/after checks, but execute nothing.
+  run  <command>       Same dry-run as `plan` unless --apply is given.
+
+OPTIONS
+  --target <value>     Optional version target. Only accepted when the command
+                       declares target.enabled and the value matches its
+                       validated pattern. Never free-form shell.
+  --apply              Execute for real (not a dry run). Requires --confirm.
+  --confirm "<phrase>" Explicit go-ahead. Phrase must be exactly:
+                         APPLY <command> [<target>]
+  --fleet-file <path>  Use an alternate fleet file (default fleet/dev.yml).
+
+SAFETY
+  - Allowlist only: commands come from fleet/commands.yml, never from the CLI.
+  - Dry run by default; --apply plus the exact phrase is required to execute.
+  - Sequential, one machine at a time; stops at the first command failure.
+  - No secrets in the manifest, audit log or output; no automatic rollback.
+  - No parallel execution (there is deliberately no flag for it).
+"""
+
+
+def die(msg, code=2):
+    print("fleet-run: " + str(msg), file=sys.stderr)
+    raise SystemExit(code)
+
+
+def load_yaml(path, label):
+    if not os.path.isfile(path):
+        die("missing %s: %s" % (label, path))
+    with open(path, encoding="utf-8") as fh:
+        try:
+            doc = yaml.safe_load(fh) or {}
+        except yaml.YAMLError as exc:
+            die("invalid YAML in %s: %s" % (path, exc))
+    if not isinstance(doc, dict):
+        die("%s must be a YAML mapping" % label)
+    return doc
+
+
+def arg_vector(value, label):
+    if not isinstance(value, list) or not value or not all(isinstance(x, (str, int, float)) for x in value):
+        die("%s must be a non-empty argument vector" % label)
+    return [str(x) for x in value]
+
+
+def os_match(pattern, os_name):
+    """Return a specificity score: 2 exact, 1 family/wildcard, 0 no match."""
+    pat = str(pattern)
+    if pat == os_name:
+        return 2
+    if pat in ("macos", "darwin") and os_name in ("macos", "darwin"):
+        return 2
+    if pat == "linux" and os_name.split("-")[0] in ("ubuntu", "debian", "linux", "rhel", "fedora", "centos", "arch"):
+        return 1
+    if pat.endswith("*") and os_name.startswith(pat[:-1]):
+        return 1
+    return 0
+
+
+def resolve(spec, name, os_name, target):
+    variants = spec.get("variants")
+    if not isinstance(variants, list) or not variants:
+        die("command %r has no variants" % name)
+
+    scored = []
+    for idx, variant in enumerate(variants):
+        match = variant.get("match") or {}
+        patterns = match.get("os")
+        if isinstance(patterns, (str, int)):
+            patterns = [patterns]
+        best = max((os_match(p, os_name) for p in (patterns or [])), default=0)
+        if best:
+            scored.append((best, -idx, variant))
+
+    if not scored:
+        die("no variant of %r matches os %r" % (name, os_name))
+    top = max(s[0] for s in scored)
+    winners = [s for s in scored if s[0] == top]
+    if len(winners) > 1:
+        cmds = {tuple(arg_vector(w[2].get("command"), "command")) for w in winners}
+        if len(cmds) > 1:
+            die("ambiguous variants for %r on os %r" % (name, os_name))
+    variant = winners[0][2]
+
+    argv = arg_vector(variant.get("command"), "command for %s" % name)
+    if target is not None:
+        tspec = spec.get("target") or {}
+        if not tspec.get("enabled"):
+            die("command %r does not accept a target" % name)
+        pattern = tspec.get("pattern")
+        if not isinstance(pattern, str) or not re.fullmatch(pattern, target):
+            die("invalid target %r for %r (expected pattern %s)" % (target, name, pattern))
+        argv.append(target)
+
+    checks = spec.get("checks") or {}
+    before = arg_vector(checks["before"], "checks.before") if checks.get("before") else None
+    after = arg_vector(checks["after"], "checks.after") if checks.get("after") else None
+    return argv, before, after
+
+
+def machine_list(path):
+    doc = load_yaml(path, "fleet file")
+    machines = doc.get("machines")
+    if not isinstance(machines, list) or not machines:
+        die("no machines declared in %s" % path)
+    out = []
+    for m in machines:
+        if not isinstance(m, dict) or not m.get("name") or not m.get("host") or not m.get("os"):
+            die("each machine needs name, host and os in %s" % path)
+        out.append({"name": str(m["name"]), "host": str(m["host"]), "os": str(m["os"])})
+    return out
+
+
+def show(argv):
+    return shlex.join(argv) if hasattr(shlex, "join") else " ".join(shlex.quote(a) for a in argv)
+
+
+def execution_argv(machine, argv):
+    """Build the local or ssh argv. Remote args are individually shell-quoted."""
+    if machine["host"] == "local":
+        return argv
+    return ["ssh", "-o", "BatchMode=yes", machine["host"], "--"] + [shlex.quote(a) for a in argv]
+
+
+def plan(machines, spec, name, target, fleet_file):
+    print("DRY RUN - no commands will be executed")
+    print("command : %s" % name)
+    print("target  : %s" % (target if target is not None else "(none)"))
+    print("fleet   : %s" % fleet_file)
+    print("-" * 72)
+    for m in machines:
+        argv, before, after = resolve(spec, name, m["os"], target)
+        local = m["host"] == "local"
+        transport = "local" if local else "ssh %s (BatchMode)" % m["host"]
+        print("machine : %s  [os=%s, transport=%s]" % (m["name"], m["os"], transport))
+        print("  before: %s" % (show(before) if before else "(none)"))
+        print("  run   : %s" % show(argv))
+        if not local:
+            print("    via : %s" % show(execution_argv(m, argv)))
+        print("  after : %s" % (show(after) if after else "(none)"))
+    print("-" * 72)
+
+
+def run_check(machine, argv, label):
+    """Read-only version check: report output, never abort on a check failure."""
+    if not argv:
+        return None
+    proc = subprocess.run(execution_argv(machine, argv), text=True, capture_output=True)
+    out = (proc.stdout or proc.stderr or "").strip().splitlines()
+    version = out[0].strip() if out else None
+    if version:
+        print("    %s: %s" % (label, version))
+    if proc.returncode != 0:
+        print("    %s check failed (exit %d); continuing" % (label, proc.returncode))
+        return None
+    return version
+
+
+def append_audit(record):
+    os.makedirs(os.path.dirname(AUDIT_PATH), mode=0o700, exist_ok=True)
+    fd = os.open(AUDIT_PATH, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record, sort_keys=True) + "\n")
+    except Exception:
+        os.close(fd)
+        raise
+
+
+def apply(machines, spec, name, target):
+    results = []
+    print("APPLY - executing sequentially; stopping on first failure")
+    for m in machines:
+        argv, before, after = resolve(spec, name, m["os"], target)
+        transport = "local" if m["host"] == "local" else "ssh %s" % m["host"]
+        print("== %s (%s) ==" % (m["name"], transport))
+        before_v = run_check(machine=m, argv=before, label="before")
+        proc = subprocess.run(execution_argv(m, argv))
+        status = "ok" if proc.returncode == 0 else "fail"
+        after_v = run_check(machine=m, argv=after, label="after")
+        print("-- %s: %s (exit %d)" % (m["name"], status, proc.returncode))
+        results.append({
+            "machine": m["name"], "host": m["host"], "os": m["os"],
+            "status": status, "exit_code": proc.returncode,
+            "before": before_v, "after": after_v,
+        })
+        if proc.returncode != 0:
+            for skipped in machines[len(results):]:
+                results.append({
+                    "machine": skipped["name"], "host": skipped["host"],
+                    "os": skipped["os"], "status": "skipped",
+                    "exit_code": None, "before": None, "after": None,
+                })
+            break
+
+    # Audit stores only statuses, exit codes and short version strings.
+    # It deliberately stores no raw command output and no secret values.
+    append_audit({
+        "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "actor": os.environ.get("USER") or os.environ.get("LOGNAME") or "unknown",
+        "command": name, "target": target, "apply": True, "results": results,
+    })
+    print("audit: %s (0600)" % AUDIT_PATH)
+    return 0 if all(r["status"] != "fail" for r in results) else 1
+
+
+def parse_options(rest):
+    opts = {"target": None, "apply": False, "confirm": None, "fleet_file": DEFAULT_FLEET_FILE}
+    i = 0
+    while i < len(rest):
+        token = rest[i]
+        if token in ("-h", "--help"):
+            print(HELP, end="")
+            raise SystemExit(0)
+        if token == "--apply":
+            opts["apply"] = True
+        elif token in ("--target", "--confirm", "--fleet-file"):
+            if i + 1 >= len(rest):
+                die("%s requires a value" % token)
+            key = {"--target": "target", "--confirm": "confirm", "--fleet-file": "fleet_file"}[token]
+            opts[key] = rest[i + 1]
+            i += 1
+        elif token.startswith("--target="):
+            opts["target"] = token.split("=", 1)[1]
+        elif token.startswith("--confirm="):
+            opts["confirm"] = token.split("=", 1)[1]
+        elif token.startswith("--fleet-file="):
+            opts["fleet_file"] = token.split("=", 1)[1]
+        else:
+            die("unknown option %r (run `fleet-run --help`)" % token)
+        i += 1
+    return opts
+
+
+def main(args):
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(HELP, end="")
+        return 0
+    sub, rest = args[0], args[1:]
+    manifest = load_yaml(MANIFEST, "command manifest")
+    commands = manifest.get("commands")
+    if not isinstance(commands, dict) or not commands:
+        die("no commands declared in %s" % MANIFEST)
+
+    if sub == "list":
+        if rest:
+            die("`list` takes no arguments")
+        print("Allowlisted commands (from %s):" % MANIFEST)
+        for name in sorted(commands):
+            desc = (commands[name].get("description") or "").strip().replace("\n", " ")
+            print("  %-24s %s" % (name, desc))
+        return 0
+
+    if sub not in ("plan", "run"):
+        die("unknown subcommand %r (expected list|plan|run)" % sub)
+    if not rest:
+        die("`%s` requires a command name" % sub)
+    name = rest[0]
+    if name not in commands:
+        die("%r is not allowlisted; add it to %s" % (name, MANIFEST))
+    opts = parse_options(rest[1:])
+    spec = commands[name]
+
+    # Validate the target even in dry-run mode, so the plan reflects exactly
+    # what would run. Unknown commands and bad targets never reach execution.
+    if opts["target"] is not None:
+        tspec = spec.get("target") or {}
+        pattern = tspec.get("pattern")
+        if not tspec.get("enabled") or not isinstance(pattern, str) or not re.fullmatch(pattern, opts["target"]):
+            die("invalid target %r for %r" % (opts["target"], name))
+
+    machines = machine_list(opts["fleet_file"])
+    plan(machines, spec, name, opts["target"], opts["fleet_file"])
+
+    if sub == "plan" or not opts["apply"]:
+        print("No commands executed. To apply, pass --apply and the exact phrase:")
+        print('  --confirm "APPLY %s%s"' % (name, (" " + opts["target"]) if opts["target"] else ""))
+        return 0
+
+    expected = "APPLY %s%s" % (name, (" " + opts["target"]) if opts["target"] else "")
+    if opts["confirm"] != expected:
+        die("--apply requires --confirm with the exact phrase %r" % expected)
+    return apply(machines, spec, name, opts["target"])
+
+
+raise SystemExit(main(sys.argv[1:]))
+PY
