@@ -67,6 +67,12 @@ On a new machine:
 key, known_hosts and GitHub access. `mf doctor --fix` only repairs helper
 values to the portable form.
 
+Git hooks live in `git/templates/hooks/` (installed into new clones through
+`init.templateDir`; each repo's `.git/hooks/{pre-commit,post-checkout,post-merge}`
+dispatches to `git/hooks/*.<type>`). After pulling a template change, update
+existing clones on each machine with `git/install-hooks.sh` — repos with their
+own `core.hooksPath` are skipped.
+
 ## Secrets and OpenCode
 
 Human-visible secrets (web logins) live in Bitwarden. Machine-read secrets live

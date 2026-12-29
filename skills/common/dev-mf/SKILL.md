@@ -162,6 +162,11 @@ For integrators testing a client against the playground, see
 `~/code/konstrainc/data-engine/docs/dev-playground.md`; the dev-vs-prod host
 decision lives in `~/code/konstrainc/data-engine/docs/api-kawibot-client-integration.md`.
 
+The dev tunnel connector is the managed `cloudflared-dev` systemd unit on dev-mf:
+its token lives only in a 0600 `EnvironmentFile`, and `journalctl -u cloudflared-dev`
+is how to inspect it. See
+`~/code/anywaye/platform/docs/dev-playground.md` → `### Tunnel connector (systemd)`.
+
 ### Verified state
 
 Hosted smoke passed **94 checks** (`RESULT PASS`): identity signup/login, public
