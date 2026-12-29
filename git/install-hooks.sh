@@ -51,7 +51,7 @@ if [ "$#" -gt 0 ]; then
   exit 0
 fi
 
-for base in "$HOME/code/anywaye" "$HOME/code/konstrainc" "$HOME/code/kaka-ruto" "$HOME/code/refs"; do
+for base in "$HOME/code/anywaye" "$HOME/code/konstrainc" "$HOME/code/kaka-ruto"; do
   [ -d "$base" ] || continue
   for repo in "$base"/*/.git "$base"/*/*/.git; do
     [ -d "$repo" ] || continue
